@@ -3,6 +3,11 @@ import PropTypes from "prop-types";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 import { formatPublishedAt, formatViews } from "../utils/videoFormat";
+import {
+  getChannelUrl,
+  isKnownPlaceholderThumbnail,
+  isLowResolutionYoutubePlaceholder,
+} from "../utils/videoMedia";
 
 const Container = styled.article`
   min-width: 0;
@@ -199,19 +204,33 @@ const Card = ({ video, type = "md" }) => {
   if (!video) return null;
 
   const to = video.id ? `/video/${video.id}` : "/";
+  const thumbnail = video.thumbnail?.trim() || "";
+  const channelUrl = getChannelUrl(video);
   const views = formatViews(video.youtube_views ?? video.views);
   const publishedAt = formatPublishedAt(video.published_at || video.created_at);
 
   return (
     <Container $small={type === "sm"}>
       <ThumbnailLink to={to} aria-label={`Tonton ${video.title || "video"}`}>
-        {video.thumbnail && failedThumbnail !== video.thumbnail ? (
+        {thumbnail &&
+        !isKnownPlaceholderThumbnail(thumbnail) &&
+        failedThumbnail !== thumbnail ? (
           <Img
-            src={video.thumbnail}
+            src={thumbnail}
             alt=""
             loading="lazy"
             decoding="async"
-            onError={() => setFailedThumbnail(video.thumbnail)}
+            onError={() => setFailedThumbnail(thumbnail)}
+            onLoad={(event) => {
+              if (
+                isLowResolutionYoutubePlaceholder(
+                  thumbnail,
+                  event.currentTarget.naturalWidth
+                )
+              ) {
+                setFailedThumbnail(thumbnail);
+              }
+            }}
           />
         ) : (
           <ThumbnailFallback aria-hidden="true">
@@ -226,9 +245,9 @@ const Card = ({ video, type = "md" }) => {
         {type !== "sm" &&
         video.channel_avatar &&
         failedAvatar !== video.channel_avatar ? (
-          video.channel_url ? (
+          channelUrl ? (
             <ChannelLink
-              href={video.channel_url}
+              href={channelUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Buka kanal ${video.channel_name || ""}`}
@@ -258,9 +277,9 @@ const Card = ({ video, type = "md" }) => {
             </Link>
           </Title>
           <ChannelName>
-            {video.channel_name && video.channel_url ? (
+            {video.channel_name && channelUrl ? (
               <ChannelLink
-                href={video.channel_url}
+                href={channelUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -290,6 +309,7 @@ Card.propTypes = {
     channel_name: PropTypes.string,
     channel_url: PropTypes.string,
     channel_avatar: PropTypes.string,
+    youtube_channel_id: PropTypes.string,
     channel_subscribers: PropTypes.string,
     views: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     youtube_views: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
