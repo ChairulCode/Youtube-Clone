@@ -29,6 +29,19 @@ const ChannelImg = styled.img`
   object-fit: cover;
 `;
 
+const ChannelPlaceholder = styled.div`
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: ${({ theme }) => theme.soft};
+`;
+
+const ChannelLink = styled.a`
+  color: inherit;
+  text-decoration: none;
+`;
+
 const Texts = styled.div``;
 const Tittle = styled.h1`
   font-size: 16px;
@@ -48,25 +61,50 @@ const Info = styled.div`
 const Card = ({ video, type = "md" }) => {
   const to = video?.id ? `/video/${video.id}` : "/Video";
   return (
-    <Link to={to} style={{ textDecoration: "none" }}>
-      <Container style={type === "sm" ? { width: "100%", marginBottom: "16px" } : undefined}>
+    <Container style={type === "sm" ? { width: "100%", marginBottom: "16px" } : undefined}>
+      <Link to={to} style={{ textDecoration: "none" }}>
         <Img
-          src={video?.thumbnail || "https://i.ytimg.com/vi/4Jt78n_A7jM/hq720.jpg"}
+          src={video?.thumbnail}
           alt={video?.title || "YouTube video"}
           loading="lazy"
         />
-        <Details>
-          <ChannelImg src="https://www.blibli.com/friends-backend/wp-content/uploads/2022/09/B900420-Mengenal-Karakter-Gojo-Satoru.jpeg" />
+      </Link>
+      <Details>
+        {video?.channel_avatar ? (
+          video.channel_url ? (
+            <ChannelLink
+              href={video.channel_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Buka kanal ${video.channel_name}`}
+            >
+              <ChannelImg src={video.channel_avatar} alt={video.channel_name} />
+            </ChannelLink>
+          ) : (
+            <ChannelImg src={video.channel_avatar} alt={video.channel_name} />
+          )
+        ) : (
+          <ChannelPlaceholder aria-hidden="true" />
+        )}
           <Texts>
             <Tittle>
-              {video?.title || "Gojo vs Toji Round 2 - Full Fight | Jujutsu Kaisen Season 2"}
+              <Link to={to} style={{ color: "inherit", textDecoration: "none" }}>
+                {video?.title || "Judul video belum tersedia"}
+              </Link>
             </Tittle>
-            <ChannelName>{video?.channel_name || "Dewa - 18"}</ChannelName>
-            <Info>{video?.views ? `${video.views} views` : "15 million x views - 1 year ago"}</Info>
+            <ChannelName>
+              {video?.channel_name && video?.channel_url ? (
+                <ChannelLink href={video.channel_url} target="_blank" rel="noopener noreferrer">
+                  {video.channel_name}
+                </ChannelLink>
+              ) : (
+                video?.channel_name || "Profil kanal tidak tersedia"
+              )}
+            </ChannelName>
+            <Info>{video?.views ? `${video.views} views` : ""}</Info>
           </Texts>
         </Details>
-      </Container>
-    </Link>
+    </Container>
   );
 };
 
@@ -76,6 +114,9 @@ Card.propTypes = {
     title: PropTypes.string,
     thumbnail: PropTypes.string,
     channel_name: PropTypes.string,
+    channel_url: PropTypes.string,
+    channel_avatar: PropTypes.string,
+    channel_subscribers: PropTypes.string,
     views: PropTypes.number,
   }),
   type: PropTypes.oneOf(["sm", "md"]),

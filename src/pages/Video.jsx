@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import styled from "styled-components";
 
@@ -55,6 +55,13 @@ const ChannelImage = styled.img`
   height: 50px;
   border-radius: 50%;
   object-fit: cover;
+`;
+const ChannelImagePlaceholder = styled.div`
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  border-radius: 50%;
+  background-color: ${({ theme }) => theme.soft};
 `;
 const ChannelDetails = styled.div`
   display: flex;
@@ -120,9 +127,14 @@ const ChannelSpan = styled.span`
 
 const Video = () => {
   const { id } = useParams();
+  const [video, setVideo] = useState(null);
 
   useEffect(() => {
     if (!id) return;
+    api
+      .get(`/api/videos/${id}`)
+      .then((response) => setVideo(response.data.video))
+      .catch(() => setVideo(null));
     api.post(`/api/videos/${id}/view`).catch(() => undefined);
     if (localStorage.getItem("token")) {
       api.put(`/api/history/${id}`).catch(() => undefined);
@@ -137,30 +149,47 @@ const Video = () => {
     <Container>
       <Content>
         <VideoWrapper>
-          <iframe
-            width="100%"
-            height="450"
-            src="https://www.youtube.com/embed/4Jt78n_A7jM"
-            title="YouTube Video Player"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          ></iframe>
+          {video?.embed_id ? (
+            <iframe
+              width="100%"
+              height="450"
+              src={`https://www.youtube.com/embed/${video.embed_id}`}
+              title={video.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            ></iframe>
+          ) : (
+            <p>Memuat video...</p>
+          )}
         </VideoWrapper>
 
         <Title>
-          Gojo vs Toji Round 2 - Full Fight | Jujutsu Kaisen Season 2
+          {video?.title || "Memuat detail video..."}
         </Title>
-        <Info>15 million x views - 1 year ago</Info>
+        <Info>{video?.views ? `${video.views} views` : ""}</Info>
         <Details>
           <ChannelContainer>
             <ChannelInfo>
-              <ChannelImage
-                src="https://www.blibli.com/friends-backend/wp-content/uploads/2022/09/B900420-Mengenal-Karakter-Gojo-Satoru.jpeg"
-                alt="Copyright - Dewa18"
-              />
+              {video?.channel_avatar ? (
+                <ChannelImage src={video.channel_avatar} alt={video.channel_name || "YouTube channel"} />
+              ) : (
+                <ChannelImagePlaceholder aria-hidden="true" />
+              )}
               <ChannelDetails>
-                <ChannelName>Dewa - 18</ChannelName>
-                <SubscriberCount>5,12jt Subscriber</SubscriberCount>
+                <ChannelName>
+                  {video?.channel_name && video?.channel_url ? (
+                    <a href={video.channel_url} target="_blank" rel="noopener noreferrer">
+                      {video.channel_name}
+                    </a>
+                  ) : (
+                    video?.channel_name || "Profil kanal tidak tersedia"
+                  )}
+                </ChannelName>
+                <SubscriberCount>
+                  {video?.channel_subscribers
+                    ? `${Number(video.channel_subscribers).toLocaleString("id-ID")} subscriber`
+                    : ""}
+                </SubscriberCount>
               </ChannelDetails>
             </ChannelInfo>
             <JoinButton>Gabung</JoinButton>
@@ -181,32 +210,7 @@ const Video = () => {
         </Details>
         <Hr />
         <ChannelInfoAccount>
-          <ChannelSpan>
-            15,233,467 x views Jul 28, 2023
-            <br />
-            #TojiFushiguro #GojoSatoru #JujutsuKaisen
-            <br />
-            Jujutsu Kaisen Season 2 Episode 4 Jujutsu Kaisen Episode 28
-            <br />
-            <br />
-            ------------------------------------------------------------------------------------
-            <br />
-            <br />
-            ⛾ Support me on Patreon:
-            <br />
-            ⛾ https://www.patreon.com/Neobrane
-            <br />
-            <br />
-            ⛾ Discord:
-            <br />
-            ⛾ https://discord.gg/2Qsrr26u5D
-            <br />
-            <br />
-            ------------------------------------------------------------------------------------
-            <br />
-            <br />
-            #JujutsuKaisen #GojoSatoru #TojiFushiguro
-          </ChannelSpan>
+          <ChannelSpan>{video?.description || "Deskripsi belum tersedia."}</ChannelSpan>
         </ChannelInfoAccount>
         <Comments videoId={id} />
       </Content>
