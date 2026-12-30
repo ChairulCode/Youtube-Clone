@@ -1,14 +1,18 @@
 export const darkTheme = {
-  bg: "#181818",
-  bgLighter: "#202020",
-  text: "white",
+  bg: "#0f0f0f",
+  bgLighter: "#212121",
+  text: "#f1f1f1",
   textSoft: "#aaaaaa",
-  soft: "#373737",
+  soft: "#3f3f3f",
+  border: "#3f3f3f",
+  accent: "#3ea6ff",
 };
 export const lightTheme = {
   bg: "#f9f9f9",
   bgLighter: "white",
-  text: "black",
+  text: "#0f0f0f",
   textSoft: "#606060",
-  soft: "#f5f5f5",
+  soft: "#f2f2f2",
+  border: "#e5e5e5",
+  accent: "#065fd4",
 };

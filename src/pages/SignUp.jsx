@@ -1,5 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
+import { Link } from "react-router-dom";
+import LogoImage from "../img/logo.png";
 import api from "../api";
 
 const Container = styled.div`
@@ -20,10 +22,11 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 1px solid #d3d3d3;
-  border-radius: 10px;
-  padding: 40px 20px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid ${({ theme }) => theme.border};
+  border-radius: 12px;
+  padding: 36px 24px;
+  background: ${({ theme }) => theme.bgLighter};
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   text-align: center;
 `;
 
@@ -39,17 +42,16 @@ const Logo = styled.img`
 `;
 
 const LogoText = styled.span`
-  font-family: "Roboto", sans-serif;
   font-size: 22px;
   font-weight: bolder;
-  color: #606060;
+  color: ${({ theme }) => theme.text};
 `;
 
 const Title = styled.h1`
   font-size: 22px;
   font-weight: bold;
   margin-bottom: 20px;
-  color: #606060;
+  color: ${({ theme }) => theme.text};
 `;
 
 const Input = styled.input`
@@ -57,39 +59,34 @@ const Input = styled.input`
   width: 100%;
   padding: 10px;
   margin-bottom: 15px;
-  border: 1px solid #d3d3d3;
-  background-color: ${({ theme }) => theme.bg || "#f9f9f9"};
-  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.border};
+  background-color: ${({ theme }) => theme.bg};
+  border-radius: 8px;
   font-size: 14px;
-  outline: none;
-  &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 3px rgba(26, 115, 232, 0.5);
+  &:focus-visible {
+    border-color: ${({ theme }) => theme.accent};
   }
 `;
 
 const Button = styled.button`
   width: 100%;
-  padding: 10px;
+  padding: 11px;
   font-size: 14px;
   font-weight: bold;
-  color: #ffffff;
-  background-color: #1a73e8;
-  border: none;
-  border-radius: 5px;
+  color: ${({ theme }) => theme.bgLighter};
+  background-color: ${({ theme }) => theme.text};
+  border-radius: 20px;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: opacity 0.15s;
   &:hover {
-    background-color: #155bb5;
+    opacity: 0.85;
   }
-  margin-top: 15px;
 `;
 
-const BackLink = styled.div`
+const BackLink = styled(Link)`
   margin-top: 20px;
   font-size: 14px;
-  color: #1a73e8;
-  cursor: pointer;
+  color: ${({ theme }) => theme.accent};
   &:hover {
     text-decoration: underline;
   }
@@ -101,6 +98,31 @@ const Message = styled.div`
   color: ${({ isError }) => (isError ? "red" : "green")};
 `;
 
+const SuccessDialog = styled.div`
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 9999;
+  width: min(360px, calc(100vw - 32px));
+  padding: 24px;
+  transform: translate(-50%, -50%);
+  border: 1px solid ${({ theme }) => theme.border};
+  border-radius: 12px;
+  background: ${({ theme }) => theme.bgLighter};
+  color: ${({ theme }) => theme.text};
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  text-align: center;
+`;
+
+const DialogButton = styled.button`
+  margin-top: 16px;
+  padding: 8px 18px;
+  border-radius: 18px;
+  background: ${({ theme }) => theme.text};
+  color: ${({ theme }) => theme.bgLighter};
+  cursor: pointer;
+`;
+
 export const SignUp = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -109,7 +131,8 @@ export const SignUp = () => {
   const [isError, setIsError] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
-  const handleSignUp = async () => {
+  const handleSignUp = async (event) => {
+    event.preventDefault();
     if (!name || !email || !password) {
       setMessage("All fields are required.");
       setIsError(true);
@@ -150,67 +173,56 @@ export const SignUp = () => {
 
   return (
     <Container>
-      <Wrapper>
+      <Wrapper as="form" onSubmit={handleSignUp}>
         <LogoContainer>
-          <Logo
-            src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png"
-            alt="YouTube Logo"
-          />
+          <Logo src={LogoImage} alt="" />
           <LogoText>YouTube</LogoText>
         </LogoContainer>
-        <Title>Create Account</Title>
+        <Title>Buat akun</Title>
         <Input
-          placeholder="Input your name"
+          aria-label="Nama"
+          autoComplete="name"
+          placeholder="Nama"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          placeholder="Input your Email"
+          type="email"
+          aria-label="Email"
+          autoComplete="email"
+          placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
-          placeholder="Password"
+          aria-label="Kata sandi"
+          autoComplete="new-password"
+          placeholder="Kata sandi"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <Button onClick={handleSignUp}>Sign Up</Button>
-        {message && <Message isError={isError}>{message}</Message>}
-        <BackLink onClick={() => window.history.back()}>
-          Back to Sign In
+        <Button type="submit">Buat akun</Button>
+        {message && <Message role="status" isError={isError}>{message}</Message>}
+        <BackLink to="/signin">
+          Kembali ke halaman masuk
         </BackLink>
       </Wrapper>
 
       {isPopupOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            backgroundColor: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-            boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)",
-            zIndex: 9999,
-          }}
+        <SuccessDialog
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signup-success-title"
         >
-          <h2>Sign Up Successful!</h2>
-          <button
+          <h2 id="signup-success-title">Pendaftaran berhasil</h2>
+          <DialogButton
+            type="button"
             onClick={handleClosePopup}
-            style={{
-              padding: "5px 15px",
-              backgroundColor: "#1a73e8",
-              color: "#fff",
-              border: "none",
-              borderRadius: "5px",
-              cursor: "pointer",
-            }}
           >
-            Close
-          </button>
-        </div>
+            Tutup
+          </DialogButton>
+        </SuccessDialog>
       )}
     </Container>
   );

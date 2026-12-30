@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import styled from "styled-components";
-
 import ShareIcon from "@mui/icons-material/Share";
-import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
+import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
-import Comments from "../components/comments";
+import ThumbUpIcon from "@mui/icons-material/ThumbUp";
+import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import Card from "../components/Card";
+import Comments from "../components/comments";
 import api from "../api";
+import { formatViews } from "../utils/videoFormat";
 
 const Container = styled.div`
   display: flex;
+  align-items: flex-start;
   gap: 24px;
   min-width: 0;
 
@@ -18,19 +21,19 @@ const Container = styled.div`
     flex-direction: column;
   }
 `;
+
 const Content = styled.div`
   flex: 5;
   min-width: 0;
-`;
-const Hr = styled.hr`
-  border: 0.5px solid ${({ theme }) => theme.soft};
-  margin: 15px 0;
+  width: 100%;
 `;
 
 const VideoWrapper = styled.div`
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
   background-color: #000;
 
   iframe {
@@ -42,146 +45,429 @@ const VideoWrapper = styled.div`
   }
 `;
 
-const Title = styled.div`
-  font-size: 18px;
-  font-weight: 400;
-  margin-top: 10px;
+const PlayerStatus = styled.p`
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: #fff;
+  text-align: center;
+`;
+
+const Title = styled.h1`
+  margin: 14px 0 4px;
   color: ${({ theme }) => theme.text};
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
 `;
+
 const Info = styled.div`
-  font-size: 12px;
+  margin-bottom: 14px;
   color: ${({ theme }) => theme.textSoft};
-  margin-bottom: 15px;
+  font-size: 13px;
 `;
+
 const Details = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 10px;
+  gap: 16px;
+  margin-top: 12px;
 
   @media (max-width: 640px) {
     align-items: flex-start;
     flex-direction: column;
-    gap: 14px;
   }
 `;
+
 const ChannelContainer = styled.div`
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  min-width: 0;
   flex-wrap: wrap;
 `;
+
 const ChannelInfo = styled.div`
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  min-width: 0;
 `;
+
 const ChannelImage = styled.img`
-  width: 50px;
-  height: 50px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   border-radius: 50%;
   object-fit: cover;
 `;
+
 const ChannelImagePlaceholder = styled.div`
-  width: 50px;
-  height: 50px;
-  flex: 0 0 50px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   border-radius: 50%;
   background-color: ${({ theme }) => theme.soft};
 `;
+
 const ChannelDetails = styled.div`
   display: flex;
+  min-width: 0;
   flex-direction: column;
   color: ${({ theme }) => theme.text};
 `;
+
 const ChannelName = styled.span`
-  font-weight: 500;
+  max-width: 240px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
+
 const SubscriberCount = styled.span`
-  font-size: 12px;
   color: ${({ theme }) => theme.textSoft};
+  font-size: 12px;
 `;
+
 const ActionContainer = styled.div`
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
 
-  @media (max-width: 640px) {
-    flex-wrap: wrap;
-    gap: 12px;
+const ActionButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: ${({ theme }) => theme.soft};
+  color: ${({ theme }) => theme.text};
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: ${({ theme }) => theme.border};
+  }
+
+  &[aria-pressed="true"] {
+    color: ${({ theme }) => theme.accent};
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
   }
 `;
-const Button = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  color: ${({ theme }) => theme.text};
-`;
-const SubscribeButton = styled.button`
-  background-color: red;
-  color: white;
-  border: none;
-  padding: 8px 14px;
-  border-radius: 2px;
-  font-weight: 500;
-  cursor: pointer;
-  margin-left: -2px;
-`;
-const JoinButton = styled.button`
-  background-color: #f1f1f1;
-  color: black;
-  border: none;
-  padding: 8px 12px;
-  border-radius: 2px;
-  font-weight: 500;
-  cursor: pointer;
-  margin-left: 5px;
+
+const SubscribeButton = styled(ActionButton)`
+  background: ${({ $subscribed, theme }) =>
+    $subscribed ? "transparent" : theme.text};
+  color: ${({ $subscribed, theme }) =>
+    $subscribed ? theme.text : theme.bgLighter};
+  border: ${({ $subscribed, theme }) =>
+    $subscribed ? `1px solid ${theme.border}` : "0"};
+
+  &:hover {
+    background: ${({ $subscribed, theme }) =>
+      $subscribed ? theme.soft : theme.textSoft};
+  }
 `;
 
-const Recommendation = styled.div`
+const Message = styled.p`
+  margin: 12px 0 0;
+  color: ${({ theme }) => theme.textSoft};
+  font-size: 13px;
+`;
+
+const Description = styled.div`
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.soft};
+  color: ${({ theme }) => theme.text};
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+`;
+
+const Recommendation = styled.aside`
   flex: 2;
-  min-width: 0;
+  min-width: 280px;
 
   @media (max-width: 900px) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 8px 16px;
   }
 `;
 
-const ChannelInfoAccount = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 10px;
-  border-radius: 8px;
-  margin-top: 15px;
+const RecommendationTitle = styled.h2`
+  margin: 0 0 12px;
   color: ${({ theme }) => theme.text};
+  font-size: 16px;
+  font-weight: 600;
 `;
-const ChannelSpan = styled.span`
+
+const Status = styled.p`
+  padding: 20px 8px;
+  color: ${({ theme }) => theme.textSoft};
   font-size: 14px;
-  line-height: 1.5;
 `;
+
+function getCurrentUserId() {
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    return Number(user.id) || null;
+  } catch {
+    return null;
+  }
+}
+
+function mapSearchVideo(item, embedId) {
+  const snippet = item?.snippet || {};
+  const thumbnails = snippet.thumbnails || {};
+
+  return {
+    embed_id: embedId,
+    title: snippet.title || "Video YouTube",
+    description: snippet.description || "",
+    thumbnail:
+      thumbnails.maxres?.url ||
+      thumbnails.standard?.url ||
+      thumbnails.high?.url ||
+      thumbnails.medium?.url ||
+      thumbnails.default?.url ||
+      "",
+    channel_name: snippet.channelTitle || "",
+    published_at: snippet.publishedAt || "",
+  };
+}
 
 const Video = () => {
-  const { id } = useParams();
+  const { id, embedId } = useParams();
+  const location = useLocation();
+  const isExternalVideo = Boolean(embedId);
   const [video, setVideo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [videoError, setVideoError] = useState("");
+  const [recommendations, setRecommendations] = useState([]);
+  const [recommendationError, setRecommendationError] = useState("");
+  const [reaction, setReaction] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const currentUserId = getCurrentUserId();
 
   useEffect(() => {
-    if (!id) return;
-    api
-      .get(`/api/videos/${id}`)
-      .then((response) => setVideo(response.data.video))
-      .catch(() => setVideo(null));
-    api.post(`/api/videos/${id}/view`).catch(() => undefined);
-    if (localStorage.getItem("token")) {
-      api.put(`/api/history/${id}`).catch(() => undefined);
-    }
-  }, [id]);
+    let active = true;
+    setVideo(null);
+    setLoading(true);
+    setVideoError("");
+    setActionMessage("");
+    setReaction("");
 
-  const reactToVideo = (type) => {
-    api.put(`/api/videos/${id}/reaction`, { type }).catch(() => undefined);
+    const loadVideo = async () => {
+      try {
+        if (isExternalVideo) {
+          const stateVideo = location.state?.video;
+          const query = new URLSearchParams(location.search).get("q")?.trim();
+
+          if (query) {
+            try {
+              const response = await api.get("/api/youtube/search", {
+                params: { q: query },
+              });
+              const result = response.data.items?.find(
+                (item) => item.id?.videoId === embedId,
+              );
+              if (result) {
+                if (active) setVideo(mapSearchVideo(result, embedId));
+                return;
+              }
+            } catch (requestError) {
+              if (!stateVideo) throw requestError;
+            }
+          }
+
+          if (active && stateVideo) {
+            setVideo({ ...stateVideo, embed_id: embedId });
+            return;
+          }
+
+          if (active) {
+            setVideo({ embed_id: embedId, title: "Video YouTube" });
+          }
+          return;
+        }
+
+        if (!id) {
+          if (active) setVideoError("Video tidak ditemukan.");
+          return;
+        }
+
+        const response = await api.get(`/api/videos/${id}`);
+        if (!active) return;
+        setVideo(response.data.video);
+        api.post(`/api/videos/${id}/view`).catch(() => undefined);
+        if (localStorage.getItem("token")) {
+          api.put(`/api/history/${id}`).catch(() => undefined);
+        }
+      } catch (requestError) {
+        if (active) {
+          setVideoError(
+            requestError.response?.data?.message || "Gagal memuat video.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadVideo();
+    return () => {
+      active = false;
+    };
+  }, [embedId, id, isExternalVideo, location.search, location.state]);
+
+  useEffect(() => {
+    let active = true;
+    const loadRecommendations = async () => {
+      try {
+        const response = await api.get("/api/videos", {
+          params: { limit: 100 },
+        });
+        if (!active) return;
+        setRecommendations(
+          (response.data.videos || []).filter(
+            (item) => String(item.id) !== String(id),
+          ),
+        );
+        setRecommendationError("");
+      } catch {
+        if (active) {
+          setRecommendationError("Rekomendasi video gagal dimuat.");
+        }
+      }
+    };
+
+    loadRecommendations();
+    return () => {
+      active = false;
+    };
+  }, [id, embedId]);
+
+  useEffect(() => {
+    if (!video?.user_id || !localStorage.getItem("token")) {
+      setIsSubscribed(false);
+      return;
+    }
+
+    let active = true;
+    api
+      .get("/api/subscriptions")
+      .then((response) => {
+        if (active) {
+          setIsSubscribed(
+            (response.data.subscriptions || []).some(
+              (channel) => Number(channel.id) === Number(video.user_id),
+            ),
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setActionMessage("Status langganan belum dapat dimuat.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [video?.user_id]);
+
+  const reactToVideo = async (type) => {
+    if (!localStorage.getItem("token")) {
+      setActionMessage("Masuk untuk memberi reaksi pada video.");
+      return;
+    }
+
+    try {
+      const response = await api.put(`/api/videos/${video.id}/reaction`, {
+        type,
+      });
+      setReaction(response.data.reaction);
+      setActionMessage("Reaksi berhasil disimpan.");
+    } catch (requestError) {
+      setActionMessage(
+        requestError.response?.data?.message || "Reaksi gagal disimpan.",
+      );
+    }
   };
+
+  const toggleSubscription = async () => {
+    if (!localStorage.getItem("token")) {
+      setActionMessage("Masuk untuk berlangganan kanal.");
+      return;
+    }
+
+    if (!video?.user_id) {
+      setActionMessage("Kanal ini belum tersedia untuk fitur langganan.");
+      return;
+    }
+
+    setSubscriptionLoading(true);
+    try {
+      const response = isSubscribed
+        ? await api.delete(`/api/subscriptions/${video.user_id}`)
+        : await api.put(`/api/subscriptions/${video.user_id}`);
+      setIsSubscribed(response.data.subscribed);
+      setActionMessage(
+        response.data.subscribed
+          ? "Berhasil berlangganan."
+          : "Langganan dibatalkan.",
+      );
+    } catch (requestError) {
+      setActionMessage(
+        requestError.response?.data?.message || "Langganan gagal diperbarui.",
+      );
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  const shareVideo = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: video?.title || "Video",
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setActionMessage("Tautan video disalin.");
+      }
+    } catch (shareError) {
+      if (shareError.name !== "AbortError") {
+        setActionMessage("Tautan video tidak dapat dibagikan.");
+      }
+    }
+  };
+
+  const views = formatViews(video?.views);
+  const canSubscribe =
+    video?.user_id && Number(video.user_id) !== currentUserId;
 
   return (
     <Container>
@@ -189,82 +475,123 @@ const Video = () => {
         <VideoWrapper>
           {video?.embed_id ? (
             <iframe
-              width="100%"
-              height="100%"
-              src={`https://www.youtube.com/embed/${video.embed_id}`}
-              title={video.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              src={`https://www.youtube.com/embed/${encodeURIComponent(video.embed_id)}`}
+              title={video.title || "Video YouTube"}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
-            ></iframe>
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
           ) : (
-            <p>Memuat video...</p>
+            <PlayerStatus role={videoError ? "alert" : "status"}>
+              {videoError || (loading ? "Memuat video..." : "Video tidak tersedia.")}
+            </PlayerStatus>
           )}
         </VideoWrapper>
 
-        <Title>
-          {video?.title || "Memuat detail video..."}
-        </Title>
-        <Info>{video?.views ? `${video.views} views` : ""}</Info>
+        <Title>{video?.title || (loading ? "Memuat detail video..." : "Video tidak tersedia")}</Title>
+        {views && <Info>{views}</Info>}
         <Details>
           <ChannelContainer>
             <ChannelInfo>
               {video?.channel_avatar ? (
-                <ChannelImage src={video.channel_avatar} alt={video.channel_name || "YouTube channel"} />
+                <ChannelImage
+                  src={video.channel_avatar}
+                  alt=""
+                  loading="lazy"
+                />
               ) : (
                 <ChannelImagePlaceholder aria-hidden="true" />
               )}
               <ChannelDetails>
                 <ChannelName>
                   {video?.channel_name && video?.channel_url ? (
-                    <a href={video.channel_url} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={video.channel_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {video.channel_name}
                     </a>
                   ) : (
-                    video?.channel_name || "Profil kanal tidak tersedia"
+                    video?.channel_name || "Kanal tidak tersedia"
                   )}
                 </ChannelName>
-                <SubscriberCount>
-                  {video?.channel_subscribers
-                    ? `${Number(video.channel_subscribers).toLocaleString("id-ID")} subscriber`
-                    : ""}
-                </SubscriberCount>
+                {video?.channel_subscribers && (
+                  <SubscriberCount>
+                    {Number(video.channel_subscribers).toLocaleString("id-ID")}{" "}
+                    subscriber
+                  </SubscriberCount>
+                )}
               </ChannelDetails>
             </ChannelInfo>
-            <JoinButton>Gabung</JoinButton>
-            <SubscribeButton>Subscribe</SubscribeButton>
+            {canSubscribe && (
+              <SubscribeButton
+                type="button"
+                $subscribed={isSubscribed}
+                aria-pressed={isSubscribed}
+                disabled={subscriptionLoading}
+                onClick={toggleSubscription}
+              >
+                {subscriptionLoading
+                  ? "Memproses..."
+                  : isSubscribed
+                    ? "Berlangganan"
+                    : "Langganan"}
+              </SubscribeButton>
+            )}
           </ChannelContainer>
           <ActionContainer>
-            <Button onClick={() => reactToVideo("like")}>
-              <ThumbUpOutlinedIcon /> Suka
-            </Button>
-            <Button onClick={() => reactToVideo("dislike")}>
-              <ThumbDownOutlinedIcon />
-            </Button>
-            <Button>
+            {video?.id && (
+              <>
+                <ActionButton
+                  type="button"
+                  aria-pressed={reaction === "like"}
+                  onClick={() => reactToVideo("like")}
+                >
+                  {reaction === "like" ? (
+                    <ThumbUpIcon />
+                  ) : (
+                    <ThumbUpOutlinedIcon />
+                  )}
+                  Suka
+                </ActionButton>
+                <ActionButton
+                  type="button"
+                  aria-label="Tidak suka"
+                  aria-pressed={reaction === "dislike"}
+                  onClick={() => reactToVideo("dislike")}
+                >
+                  {reaction === "dislike" ? (
+                    <ThumbDownIcon />
+                  ) : (
+                    <ThumbDownOutlinedIcon />
+                  )}
+                </ActionButton>
+              </>
+            )}
+            <ActionButton type="button" onClick={shareVideo}>
               <ShareIcon />
               Bagikan
-            </Button>
+            </ActionButton>
           </ActionContainer>
         </Details>
-        <Hr />
-        <ChannelInfoAccount>
-          <ChannelSpan>{video?.description || "Deskripsi belum tersedia."}</ChannelSpan>
-        </ChannelInfoAccount>
-        <Comments videoId={id} />
+        {actionMessage && <Message role="status">{actionMessage}</Message>}
+        <Description>
+          {video?.description || "Deskripsi belum tersedia."}
+        </Description>
+        {!isExternalVideo && id && <Comments videoId={id} />}
       </Content>
       <Recommendation>
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
-        <Card type="sm" />
+        <RecommendationTitle>Video terkait</RecommendationTitle>
+        {recommendations.map((item) => (
+          <Card key={item.id} video={item} type="sm" />
+        ))}
+        {!recommendations.length && recommendationError && (
+          <Status role="status">{recommendationError}</Status>
+        )}
+        {!recommendations.length && !recommendationError && !loading && (
+          <Status>Tidak ada video terkait saat ini.</Status>
+        )}
       </Recommendation>
     </Container>
   );

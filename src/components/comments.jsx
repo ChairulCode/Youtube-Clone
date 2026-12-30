@@ -26,8 +26,11 @@ const Input = styled.input`
   padding: 8px;
   border-bottom: 1px solid ${({ theme }) => theme.soft};
   background-color: transparent !important;
-  outline: none;
   width: 100%;
+
+  &:focus-visible {
+    border-bottom-color: ${({ theme }) => theme.accent};
+  }
 `;
 export const Comments = ({ videoId }) => {
   const [comments, setComments] = useState([]);
@@ -63,6 +66,7 @@ export const Comments = ({ videoId }) => {
           alt="User Avatar"
         />
         <Input
+          aria-label="Tulis komentar"
           placeholder="Add a comment..."
           value={content}
           onChange={(event) => setContent(event.target.value)}

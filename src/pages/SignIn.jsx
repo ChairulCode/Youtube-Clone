@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 import { Link, useNavigate } from "react-router-dom";
+import LogoImage from "../img/logo.png";
 import api from "../api";
 
 const Container = styled.div`
@@ -18,12 +19,12 @@ const Wrapper = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  background-color: ${({ theme }) => theme.bg || "#f9f9f9"};
+  background-color: ${({ theme }) => theme.bgLighter};
   align-items: center;
-  border: 1px solid #d3d3d3;
-  border-radius: 10px;
-  padding: 40px 20px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid ${({ theme }) => theme.border};
+  border-radius: 12px;
+  padding: 36px 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
 `;
 
 const LogoContainer = styled.div`
@@ -38,22 +39,21 @@ const Logo = styled.img`
 `;
 
 const LogoText = styled.span`
-  font-family: "Roboto", sans-serif;
   font-size: 22px;
   font-weight: bold;
-  color: #606060;
+  color: ${({ theme }) => theme.text};
 `;
 
 const Title = styled.h1`
   font-size: 22px;
   font-weight: bold;
   margin-bottom: 20px;
-  color: #606060;
+  color: ${({ theme }) => theme.text};
 `;
 
 const SubTitle = styled.h2`
   font-size: 14px;
-  color: #606060;
+  color: ${({ theme }) => theme.textSoft};
   margin-bottom: 20px;
 `;
 
@@ -62,23 +62,26 @@ const Input = styled.input`
   width: 100%;
   padding: 10px;
   margin-bottom: 15px;
-  background-color: ${({ theme }) => theme.bg || "#f9f9f9"};
-  border: 1px solid #d3d3d3;
-  border-radius: 5px;
+  background-color: ${({ theme }) => theme.bg};
+  border: 1px solid ${({ theme }) => theme.border};
+  border-radius: 8px;
+
+  &:focus {
+    border-color: ${({ theme }) => theme.accent};
+  }
 `;
 
 const Button = styled.button`
   width: 100%;
-  padding: 10px;
-  background-color: #1a73e8;
-  color: white;
+  padding: 11px;
+  background-color: ${({ theme }) => theme.text};
+  color: ${({ theme }) => theme.bgLighter};
   font-size: 14px;
   font-weight: bold;
-  border: none;
-  border-radius: 5px;
+  border-radius: 20px;
   cursor: pointer;
   &:hover {
-    background-color: #155bb5;
+    opacity: 0.85;
   }
 `;
 
@@ -103,7 +106,8 @@ const SignIn = () => {
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event.preventDefault();
     if (!email || !password) {
       setMessage("Email dan password wajib diisi.");
       return;
@@ -135,30 +139,37 @@ const SignIn = () => {
 
   return (
     <Container>
-      <Wrapper>
+      <Wrapper as="form" onSubmit={handleLogin}>
         <LogoContainer>
-          <Logo src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png" />
+          <Logo src={LogoImage} alt="" />
           <LogoText>YouTube</LogoText>
         </LogoContainer>
-        <Title>Sign In</Title>
-        <SubTitle>to continue to YouTube</SubTitle>
+        <Title>Masuk</Title>
+        <SubTitle>untuk melanjutkan ke YouTube</SubTitle>
         <Input
+          type="email"
+          aria-label="Email"
+          autoComplete="email"
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
           placeholder="Password"
+          aria-label="Kata sandi"
           type="password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <Button onClick={handleLogin}>Next</Button>
+        <Button type="submit">Masuk</Button>
         {message && (
-          <Message success={message === "Login berhasil"}>{message}</Message>
+          <Message role="status" success={message === "Login berhasil"}>
+            {message}
+          </Message>
         )}
         <SignUpLink>
-          <Link to="/signup">Create account</Link>
+          <Link to="/signup">Buat akun</Link>
         </SignUpLink>
       </Wrapper>
     </Container>

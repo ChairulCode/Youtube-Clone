@@ -89,7 +89,9 @@ const Wrapper = styled.div`
     align-items: center;
 
     & > a > div,
-    & > div:not(.menu-header):not(.menu-login) {
+    & > a > button,
+    & > div:not(.menu-header):not(.menu-login),
+    & > button {
       flex-direction: column;
       justify-content: center;
       gap: 6px;
@@ -98,7 +100,8 @@ const Wrapper = styled.div`
     }
 
     & > a .MuiSvgIcon-root,
-    & > div:not(.menu-header) .MuiSvgIcon-root {
+    & > div:not(.menu-header) .MuiSvgIcon-root,
+    & > button .MuiSvgIcon-root {
       font-size: 24px;
     }
 
@@ -127,7 +130,9 @@ const Wrapper = styled.div`
     align-items: center;
 
     & > a > div,
-    & > div {
+    & > a > button,
+    & > div,
+    & > button {
       justify-content: center;
       gap: 0;
       font-size: 0;
@@ -208,6 +213,8 @@ const Wrapper = styled.div`
     }
 
     & > a > div,
+    & > a > button,
+    & > button,
     & > div {
       justify-content: flex-start;
       gap: 18px;
@@ -305,13 +312,17 @@ const Img = styled.img`
 `;
 const Item = styled.div`
   display: flex;
+  width: 100%;
   font-size: 14px;
   align-items: center;
   gap: 18px;
   cursor: pointer;
   padding: 9px 12px;
   margin: 2px 0;
+  border: 0;
   border-radius: 10px;
+  text-align: left;
+  font-family: inherit;
   color: ${({ theme }) => theme.text};
   background-color: ${({ $active, theme }) =>
     $active ? theme.soft : "transparent"};
@@ -327,10 +338,10 @@ const Login = styled.div`
 `;
 const Button = styled.button`
   padding: 5px 15px;
-  background-color: transparent !important;
-  border: 1px solid #3ea6ff;
-  color: #3ea6ff;
-  border-radius: 3px;
+  background-color: transparent;
+  border: 1px solid ${({ theme }) => theme.accent};
+  color: ${({ theme }) => theme.accent};
+  border-radius: 18px;
   font-weight: 500;
   margin-top: 10px;
   cursor: pointer;
@@ -354,13 +365,15 @@ const Logo = styled.div`
 const Title = styled.h2`
   font-size: 12px;
   font-weight: 500;
-  color: #aaaaaa;
+  color: ${({ theme }) => theme.textSoft};
   margin: 12px 0 6px;
   padding: 0 12px;
 `;
 const Menu = ({ darkMode, setDarkMode, mobileOpen, onMobileClose }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useLocation();
+  const isActive = (path) =>
+    pathname === path || pathname.startsWith(`${path}/`);
 
   return (
     <>
@@ -389,10 +402,10 @@ const Menu = ({ darkMode, setDarkMode, mobileOpen, onMobileClose }) => {
             type="button"
             aria-label={
               mobileOpen
-                ? "Close menu"
+                ? "Tutup menu"
                 : collapsed
-                  ? "Expand sidebar"
-                  : "Collapse sidebar"
+                  ? "Perluas navigasi"
+                  : "Ciutkan navigasi"
             }
             aria-expanded={mobileOpen || !collapsed}
             onClick={() =>
@@ -413,7 +426,11 @@ const Menu = ({ darkMode, setDarkMode, mobileOpen, onMobileClose }) => {
           )}
         </MenuHeader>
         <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
-          <Item $active={pathname === "/" || pathname === "/home"}>
+          <Item
+            $active={pathname === "/" || pathname === "/home"}
+            aria-current={pathname === "/" || pathname === "/home" ? "page" : undefined}
+            aria-label={collapsed ? "Beranda" : undefined}
+          >
             <HomeIcon />
             Beranda
           </Item>
@@ -422,87 +439,125 @@ const Menu = ({ darkMode, setDarkMode, mobileOpen, onMobileClose }) => {
           to="/explore"
           style={{ textDecoration: "none", color: "inherit" }}
         >
-          <Item>
+          <Item
+            $active={isActive("/explore")}
+            aria-current={isActive("/explore") ? "page" : undefined}
+          >
             <ExploreIcon />
-            Explore
+            Jelajahi
           </Item>
         </Link>
-        <Link to="subscription">
-          <Item>
+        <Link to="/subscription" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/subscription")}
+            aria-current={isActive("/subscription") ? "page" : undefined}
+          >
             <SubscriptionsIcon />
-            Subscribe
+            Langganan
           </Item>
         </Link>
         <Hr />
         <Title className="menu-title">Anda</Title>
-        <Link to="/playlist">
-          <Item>
+        <Link to="/playlist" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/playlist")}
+            aria-current={isActive("/playlist") ? "page" : undefined}
+          >
             <LibraryAddIcon />
             Playlist
           </Item>
         </Link>
-        <Link to="/history" style={{ textDecoration: "none" }}>
-          <Item>
+        <Link to="/history" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/history")}
+            aria-current={isActive("/history") ? "page" : undefined}
+          >
             <HistoryIcon />
-            History
+            Histori
           </Item>
         </Link>
         <Hr />
-        <Login className="menu-login">Sign in to like videos, comments, and Subscription</Login>
-        <Link to="signin" style={{ textDecoration: "none" }}>
+        <Login className="menu-login">Masuk untuk menyukai video, berkomentar, dan berlangganan.</Login>
+        <Link to="/signin" style={{ textDecoration: "none" }}>
           <Button className="menu-signin">
             <AccountCircleIcon />
-            {!collapsed && "Sign in"}
+            {(!collapsed || mobileOpen) && "Masuk"}
           </Button>
         </Link>
         <Hr />
         <Title className="menu-title">Lainnya</Title>
-        <Link to="/music" style={{ textDecoration: "none", color: "#000" }}>
-          <Item>
+        <Link to="/music" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/music")}
+            aria-current={isActive("/music") ? "page" : undefined}
+          >
             <LibraryMusicIcon />
-            Music
+            Musik
           </Item>
         </Link>
-        <Link to="/sports" style={{ textDecoration: "none", color: "#000" }}>
-          <Item>
+        <Link to="/sports" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/sports")}
+            aria-current={isActive("/sports") ? "page" : undefined}
+          >
             <SportsBasketballIcon />
-            Sports
+            Olahraga
           </Item>
         </Link>
-        <Link to="/games" style={{ textDecoration: "none", color: "#000" }}>
-          <Item>
+        <Link to="/games" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/games")}
+            aria-current={isActive("/games") ? "page" : undefined}
+          >
             <SportsEsportsIcon />
-            Gaming
+            Game
           </Item>
         </Link>
-        <Link to="/movie">
-          <Item>
+        <Link to="/movie" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/movie")}
+            aria-current={isActive("/movie") ? "page" : undefined}
+          >
             <MovieIcon />
-            Movies
+            Film
           </Item>
         </Link>
-        <Link to="/news" style={{ textDecoration: "none", color: "#000" }}>
-          <Item>
+        <Link to="/news" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/news")}
+            aria-current={isActive("/news") ? "page" : undefined}
+          >
             <ArticleIcon />
-            News
+            Berita
           </Item>
         </Link>
         <Hr />
-        <Link to="/setting">
-          <Item>
+        <Link to="/setting" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/setting")}
+            aria-current={isActive("/setting") ? "page" : undefined}
+          >
             <SettingsIcon />
-            Settings
+            Setelan
           </Item>
         </Link>
-        <Link to="/report">
-          <Item>
+        <Link to="/report" style={{ textDecoration: "none", color: "inherit" }}>
+          <Item
+            $active={isActive("/report")}
+            aria-current={isActive("/report") ? "page" : undefined}
+          >
             <OutlinedFlagIcon />
-            Report
+            Laporkan
           </Item>
         </Link>
-        <Item onClick={() => setDarkMode(!darkMode)}>
+        <Item
+          as="button"
+          type="button"
+          aria-pressed={darkMode}
+          onClick={() => setDarkMode(!darkMode)}
+        >
           <SettingsBrightnessIcon />
-          Dark mode
+          Tema gelap
         </Item>
       </Wrapper>
       </Container>

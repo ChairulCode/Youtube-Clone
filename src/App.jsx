@@ -79,6 +79,7 @@ function App() {
                   <Route path="/home" element={<Home />} />
                   <Route path="/search" element={<SearchResults />} />
                   <Route path="/video/:id" element={<Video />} />
+                  <Route path="/watch/:embedId" element={<Video />} />
                   <Route path="/explore" element={<Explore />} />
                   <Route path="/music" element={<MusicPage />} />
                   <Route path="/sports" element={<SportsPage />} />
