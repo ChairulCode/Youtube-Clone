@@ -42,11 +42,14 @@ const ChannelLink = styled.a`
   text-decoration: none;
 `;
 
-const Texts = styled.div``;
+const Texts = styled.div`
+  min-width: 0;
+`;
 const Tittle = styled.h1`
   font-size: 16px;
   font-weight: 500;
   color: ${({ theme }) => theme.text};
+  overflow-wrap: anywhere;
 `;
 const ChannelName = styled.h2`
   font-size: 14px;

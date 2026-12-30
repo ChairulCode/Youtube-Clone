@@ -8,21 +8,33 @@ const Container = styled.div`
   flex-direction: column;
   gap: 20px;
   padding: 20px;
+
+  @media (max-width: 640px) {
+    padding: 12px 0;
+  }
 `;
 
 const VideoCard = styled.div`
   display: flex;
   gap: 16px;
   cursor: pointer;
+  min-width: 0;
   &:hover {
     background-color: ${({ theme }) => theme.bgLighter};
     transition: background-color 0.3s;
   }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    gap: 10px;
+  }
 `;
 
 const Thumbnail = styled.img`
-  width: 360px;
-  height: 202px;
+  width: min(360px, 100%);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  flex: 0 0 min(360px, 100%);
   object-fit: cover;
   border-radius: 8px;
 `;
@@ -31,6 +43,7 @@ const VideoDetails = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
 `;
 
 const Title = styled.h3`

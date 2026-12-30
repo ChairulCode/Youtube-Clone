@@ -12,16 +12,35 @@ import api from "../api";
 const Container = styled.div`
   display: flex;
   gap: 24px;
+  min-width: 0;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
 `;
 const Content = styled.div`
   flex: 5;
+  min-width: 0;
 `;
 const Hr = styled.hr`
   border: 0.5px solid ${({ theme }) => theme.soft};
   margin: 15px 0;
 `;
 
-const VideoWrapper = styled.div``;
+const VideoWrapper = styled.div`
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #000;
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+`;
 
 const Title = styled.div`
   font-size: 18px;
@@ -39,11 +58,18 @@ const Details = styled.div`
   align-items: center;
   justify-content: space-between;
   margin-top: 10px;
+
+  @media (max-width: 640px) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
 `;
 const ChannelContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 15px;
+  flex-wrap: wrap;
 `;
 const ChannelInfo = styled.div`
   display: flex;
@@ -79,6 +105,11 @@ const ActionContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 20px;
+
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 `;
 const Button = styled.div`
   display: flex;
@@ -110,6 +141,13 @@ const JoinButton = styled.button`
 
 const Recommendation = styled.div`
   flex: 2;
+  min-width: 0;
+
+  @media (max-width: 900px) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+  }
 `;
 
 const ChannelInfoAccount = styled.div`
@@ -152,7 +190,7 @@ const Video = () => {
           {video?.embed_id ? (
             <iframe
               width="100%"
-              height="450"
+              height="100%"
               src={`https://www.youtube.com/embed/${video.embed_id}`}
               title={video.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

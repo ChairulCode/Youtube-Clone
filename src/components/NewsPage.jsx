@@ -1,15 +1,14 @@
 import styled from "styled-components";
 
 const VideoContainer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 40px;
-  padding: 20px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  padding: clamp(12px, 2vw, 24px);
 `;
 
 const VideoItem = styled.div`
-  width: 225px;
+  min-width: 0;
   cursor: pointer;
   transition: transform 0.3s ease;
   &:hover {

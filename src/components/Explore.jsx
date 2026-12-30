@@ -28,8 +28,8 @@ const Title = styled.h1`
 
 const Container = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 100px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: clamp(16px, 4vw, 36px);
   width: 100%;
   max-width: 900px;
   margin-left: auto;

@@ -6,15 +6,14 @@ import api from "../api";
 
 const Container = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(12px, 1.5vw, 20px);
 `;
 
 const Home = () => {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [youtubeMetadataConfigured, setYoutubeMetadataConfigured] = useState(true);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem("isLoggedIn");
@@ -36,11 +35,11 @@ const Home = () => {
     let seenVideoIds = [];
     try {
       const savedVideoIds = JSON.parse(
-        localStorage.getItem("youtubeCloneSeenVideos") || "[]"
+        localStorage.getItem("youtubeCloneSeenVideos") || "[]",
       );
       if (Array.isArray(savedVideoIds)) {
         seenVideoIds = savedVideoIds.filter(
-          (id) => Number.isSafeInteger(id) && id > 0
+          (id) => Number.isSafeInteger(id) && id > 0,
         );
       }
     } catch {
@@ -58,7 +57,6 @@ const Home = () => {
 
     fetchVideos(seenVideoIds)
       .then(async (response) => {
-        setYoutubeMetadataConfigured(response.data.youtubeMetadataConfigured);
         let nextVideos = response.data.videos;
 
         if (nextVideos.length === 0 && seenVideoIds.length > 0) {
@@ -74,7 +72,7 @@ const Home = () => {
         ]);
         localStorage.setItem(
           "youtubeCloneSeenVideos",
-          JSON.stringify([...seenIds])
+          JSON.stringify([...seenIds]),
         );
         setVideos(nextVideos);
       })
@@ -84,11 +82,6 @@ const Home = () => {
 
   return (
     <Container>
-      {!loading && !error && !youtubeMetadataConfigured && (
-        <p style={{ gridColumn: "1 / -1" }}>
-          Isi YOUTUBE_API_KEY di backend/.env agar nama dan foto profil kanal diambil dari YouTube.
-        </p>
-      )}
       {videos.map((video) => (
         <Card key={video.id} video={video} />
       ))}

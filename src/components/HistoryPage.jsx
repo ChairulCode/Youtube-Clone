@@ -64,7 +64,7 @@ const videoData = [
 const Container = styled.div`
   background-color: ${({ theme }) => theme.bgLighter};
   color: ${({ theme }) => theme.text};
-  padding: 20px;
+  padding: clamp(12px, 3vw, 20px);
   font-family: Arial, sans-serif;
 `;
 
@@ -86,24 +86,29 @@ const Video = styled.div`
   display: flex;
   align-items: center;
   margin-bottom: 15px;
+  min-width: 0;
 `;
 
 const Thumbnail = styled.img`
-  width: 200px;
-  height: 100px;
+  width: min(200px, 35vw);
+  aspect-ratio: 16 / 9;
+  height: auto;
   object-fit: cover;
   border-radius: 5px;
+  flex: 0 0 min(200px, 35vw);
 `;
 
 const Details = styled.div`
-  margin-left: 15px;
+  margin-left: clamp(8px, 2vw, 15px);
   flex: 1;
+  min-width: 0;
   color: ${({ theme }) => theme.text};
 `;
 
 const Title = styled.h3`
   font-size: 16px;
   font-weight: bold;
+  overflow-wrap: anywhere;
 `;
 
 const Info = styled.p`

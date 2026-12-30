@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import PropTypes from "prop-types";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
+import MenuRoundedIcon from "@mui/icons-material/Menu";
 import { SearchOutlined } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
 
 const Container = styled.div`
   position: sticky;
   top: 0;
+  z-index: 10;
   background-color: ${({ theme }) => theme.bgLighter};
   height: 56px;
 `;
@@ -18,6 +21,12 @@ const Wrapper = styled.div`
   padding: 0px 20px;
   justify-content: flex-end;
   position: relative;
+
+  @media (max-width: 640px) {
+    gap: 10px;
+    padding: 0 12px;
+    justify-content: space-between;
+  }
 `;
 
 const Search = styled.div`
@@ -33,6 +42,16 @@ const Search = styled.div`
   border: 1px solid #ccc;
   color: ${({ theme }) => theme.text};
   border-radius: 5px;
+  min-width: 0;
+
+  @media (max-width: 640px) {
+    position: relative;
+    left: auto;
+    right: auto;
+    width: auto;
+    flex: 1;
+    margin: 0;
+  }
 `;
 
 const Input = styled.input`
@@ -40,7 +59,26 @@ const Input = styled.input`
   background-color: transparent !important;
   color: ${({ theme }) => theme.text};
   flex: 1;
+  min-width: 0;
   outline: none;
+`;
+
+const MobileMenuButton = styled.button`
+  display: none;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  color: ${({ theme }) => theme.text};
+  background: transparent;
+  cursor: pointer;
+
+  @media (max-width: 640px) {
+    display: flex;
+  }
 `;
 
 const Button = styled.button`
@@ -56,7 +94,7 @@ const Button = styled.button`
   gap: 5px;
 `;
 
-const Navbar = () => {
+const Navbar = ({ onOpenMenu }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(Boolean(localStorage.getItem("token")));
   const navigate = useNavigate();
@@ -80,6 +118,13 @@ const Navbar = () => {
   return (
     <Container>
       <Wrapper>
+        <MobileMenuButton
+          type="button"
+          aria-label="Open navigation menu"
+          onClick={onOpenMenu}
+        >
+          <MenuRoundedIcon />
+        </MobileMenuButton>
         <Search>
           <Input
             placeholder="Search"
@@ -121,6 +166,10 @@ const Navbar = () => {
       </Wrapper>
     </Container>
   );
+};
+
+Navbar.propTypes = {
+  onOpenMenu: PropTypes.func.isRequired,
 };
 
 export default Navbar;

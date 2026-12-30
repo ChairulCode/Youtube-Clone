@@ -28,21 +28,30 @@ import Report from "./components/ReportPage";
 
 const Container = styled.div`
   display: flex;
+  min-height: 100vh;
 `;
 
 const Main = styled.div`
-  flex: 7;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
   background-color: ${({ theme }) => theme.bg};
 `;
 
 const Wrapper = styled.div`
-  padding: 12px 7px;
+  width: 100%;
+  padding: 12px clamp(12px, 2vw, 24px);
+
+  @media (max-width: 640px) {
+    padding: 12px;
+  }
 `;
 
 function App() {
   const [darkMode, setDarkMode] = useState(
     (localStorage.getItem("theme") || "light") === "dark"
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("theme", darkMode ? "dark" : "light");
@@ -52,9 +61,14 @@ function App() {
     <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
       <Container>
         <BrowserRouter>
-          <Menu darkMode={darkMode} setDarkMode={setDarkMode} />
+          <Menu
+            darkMode={darkMode}
+            setDarkMode={setDarkMode}
+            mobileOpen={mobileMenuOpen}
+            onMobileClose={() => setMobileMenuOpen(false)}
+          />
           <Main>
-            <Navbar />
+            <Navbar onOpenMenu={() => setMobileMenuOpen(true)} />
             <Wrapper>
               <Routes>
                 <Route path="/">

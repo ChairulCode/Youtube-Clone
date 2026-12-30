@@ -8,12 +8,14 @@ const Container = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 16px;
   background-color: ${({ theme }) => theme.bg || "#f9f9f9"};
 `;
 
 const Wrapper = styled.div`
-  width: 360px;
+  width: min(360px, 100%);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   background-color: ${({ theme }) => theme.bg || "#f9f9f9"};
