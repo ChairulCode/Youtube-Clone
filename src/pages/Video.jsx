@@ -8,6 +8,7 @@ import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import Card from "../components/Card";
 import Comments from "../components/comments";
+import YouTubePlayer from "../components/YouTubePlayer";
 import api from "../api";
 import { formatViews } from "../utils/videoFormat";
 
@@ -140,6 +141,12 @@ const ActionContainer = styled.div`
   flex-wrap: wrap;
 `;
 
+const PlaylistMenu = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
 const ActionButton = styled.button`
   display: inline-flex;
   align-items: center;
@@ -241,7 +248,8 @@ function mapSearchVideo(item, embedId) {
   const thumbnails = snippet.thumbnails || {};
 
   return {
-    embed_id: embedId,
+    youtube_video_id: embedId,
+    youtube_channel_id: snippet.channelId || "",
     title: snippet.title || "Video YouTube",
     description: snippet.description || "",
     thumbnail:
@@ -253,6 +261,10 @@ function mapSearchVideo(item, embedId) {
       "",
     channel_name: snippet.channelTitle || "",
     published_at: snippet.publishedAt || "",
+    youtube_views:
+      item.statistics?.viewCount != null
+        ? Number(item.statistics.viewCount)
+        : null,
   };
 }
 
@@ -261,14 +273,19 @@ const Video = () => {
   const location = useLocation();
   const isExternalVideo = Boolean(embedId);
   const [video, setVideo] = useState(null);
+  const [playerError, setPlayerError] = useState("");
   const [loading, setLoading] = useState(true);
   const [videoError, setVideoError] = useState("");
   const [recommendations, setRecommendations] = useState([]);
   const [recommendationError, setRecommendationError] = useState("");
   const [reaction, setReaction] = useState("");
+  const [reactionCounts, setReactionCounts] = useState({ likes: 0, dislikes: 0 });
   const [actionMessage, setActionMessage] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [localSubscriberCount, setLocalSubscriberCount] = useState(null);
+  const [playlistOptions, setPlaylistOptions] = useState([]);
+  const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
   const currentUserId = getCurrentUserId();
 
   useEffect(() => {
@@ -276,6 +293,7 @@ const Video = () => {
     setVideo(null);
     setLoading(true);
     setVideoError("");
+    setPlayerError("");
     setActionMessage("");
     setReaction("");
 
@@ -303,12 +321,12 @@ const Video = () => {
           }
 
           if (active && stateVideo) {
-            setVideo({ ...stateVideo, embed_id: embedId });
+            setVideo({ ...stateVideo, youtube_video_id: embedId });
             return;
           }
 
           if (active) {
-            setVideo({ embed_id: embedId, title: "Video YouTube" });
+            setVideo({ youtube_video_id: embedId, title: "Video YouTube" });
           }
           return;
         }
@@ -321,10 +339,6 @@ const Video = () => {
         const response = await api.get(`/api/videos/${id}`);
         if (!active) return;
         setVideo(response.data.video);
-        api.post(`/api/videos/${id}/view`).catch(() => undefined);
-        if (localStorage.getItem("token")) {
-          api.put(`/api/history/${id}`).catch(() => undefined);
-        }
       } catch (requestError) {
         if (active) {
           setVideoError(
@@ -346,9 +360,11 @@ const Video = () => {
     let active = true;
     const loadRecommendations = async () => {
       try {
-        const response = await api.get("/api/videos", {
-          params: { limit: 100 },
-        });
+        const response = isExternalVideo
+          ? await api.get("/api/videos", { params: { limit: 12 } })
+          : await api.get(`/api/videos/${id}/related`, {
+              params: { limit: 12 },
+            });
         if (!active) return;
         setRecommendations(
           (response.data.videos || []).filter(
@@ -367,24 +383,56 @@ const Video = () => {
     return () => {
       active = false;
     };
-  }, [id, embedId]);
+  }, [id, embedId, isExternalVideo]);
 
   useEffect(() => {
-    if (!video?.user_id || !localStorage.getItem("token")) {
+    if (!video?.id) {
+      setReaction("");
+      setReactionCounts({ likes: 0, dislikes: 0 });
+      return;
+    }
+    let active = true;
+    api
+      .get(`/api/videos/${video.id}/reaction`)
+      .then((response) => {
+        if (!active) return;
+        setReaction(response.data.reaction || "");
+        setReactionCounts({
+          likes: Number(response.data.likes) || 0,
+          dislikes: Number(response.data.dislikes) || 0,
+        });
+      })
+      .catch(() => {
+        if (active) setActionMessage("Reaksi video belum dapat dimuat.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [video?.id]);
+
+  useEffect(() => {
+    const isYoutubeChannel =
+      !video?.user_id && Boolean(video?.youtube_channel_id);
+    const channelId = isYoutubeChannel ? video?.youtube_channel_id : video?.user_id;
+    if (!channelId || !localStorage.getItem("token")) {
       setIsSubscribed(false);
+      setLocalSubscriberCount(null);
       return;
     }
 
     let active = true;
     api
-      .get("/api/subscriptions")
+      .get(
+        isYoutubeChannel
+          ? `/api/youtube/subscriptions/${channelId}/status`
+          : `/api/subscriptions/${channelId}/status`,
+      )
       .then((response) => {
         if (active) {
-          setIsSubscribed(
-            (response.data.subscriptions || []).some(
-              (channel) => Number(channel.id) === Number(video.user_id),
-            ),
-          );
+          setIsSubscribed(Boolean(response.data.subscribed));
+          if (!isYoutubeChannel) {
+            setLocalSubscriberCount(Number(response.data.subscribers) || 0);
+          }
         }
       })
       .catch(() => {
@@ -394,7 +442,7 @@ const Video = () => {
     return () => {
       active = false;
     };
-  }, [video?.user_id]);
+  }, [video?.user_id, video?.youtube_channel_id]);
 
   const reactToVideo = async (type) => {
     if (!localStorage.getItem("token")) {
@@ -406,7 +454,11 @@ const Video = () => {
       const response = await api.put(`/api/videos/${video.id}/reaction`, {
         type,
       });
-      setReaction(response.data.reaction);
+      setReaction(response.data.reaction || "");
+      setReactionCounts({
+        likes: Number(response.data.likes) || 0,
+        dislikes: Number(response.data.dislikes) || 0,
+      });
       setActionMessage("Reaksi berhasil disimpan.");
     } catch (requestError) {
       setActionMessage(
@@ -415,23 +467,66 @@ const Video = () => {
     }
   };
 
+  const savePlaybackProgress = (progressSeconds, durationSeconds) => {
+    if (!video?.id || !localStorage.getItem("token") || durationSeconds < 1) {
+      return;
+    }
+    api
+      .post(`/api/videos/${video.id}/progress`, {
+        progressSeconds,
+        durationSeconds,
+      })
+      .catch(() => setActionMessage("Progres tontonan belum dapat disimpan."));
+  };
+
+  const recordQualifiedView = (sessionId, watchedSeconds, durationSeconds) => {
+    if (!video?.id) return;
+    api
+      .post(`/api/videos/${video.id}/view`, {
+        sessionId,
+        watchedSeconds,
+        durationSeconds,
+      })
+      .then((response) => {
+        if (response.data.counted) {
+          setVideo((current) =>
+            current ? { ...current, views: response.data.views } : current,
+          );
+        }
+      })
+      .catch(() => setActionMessage("Tontonan belum dapat dicatat."));
+  };
+
   const toggleSubscription = async () => {
     if (!localStorage.getItem("token")) {
       setActionMessage("Masuk untuk berlangganan kanal.");
       return;
     }
 
-    if (!video?.user_id) {
+    const isYoutubeChannel =
+      !video?.user_id && Boolean(video?.youtube_channel_id);
+    if (!isYoutubeChannel && !video?.user_id) {
       setActionMessage("Kanal ini belum tersedia untuk fitur langganan.");
       return;
     }
 
+    const channelId = isYoutubeChannel
+      ? video.youtube_channel_id
+      : video.user_id;
+    const subscriptionUrl = isYoutubeChannel
+      ? `/api/youtube/subscriptions/${channelId}`
+      : `/api/subscriptions/${channelId}`;
     setSubscriptionLoading(true);
     try {
       const response = isSubscribed
-        ? await api.delete(`/api/subscriptions/${video.user_id}`)
-        : await api.put(`/api/subscriptions/${video.user_id}`);
+        ? await api.delete(subscriptionUrl)
+        : await api.put(subscriptionUrl);
       setIsSubscribed(response.data.subscribed);
+      if (!isYoutubeChannel) {
+        setLocalSubscriberCount((count) =>
+          Math.max(0, (count || 0) + (response.data.subscribed ? 1 : -1)),
+        );
+      }
       setActionMessage(
         response.data.subscribed
           ? "Berhasil berlangganan."
@@ -465,22 +560,59 @@ const Video = () => {
     }
   };
 
-  const views = formatViews(video?.views);
+  const openPlaylistMenu = async () => {
+    if (!localStorage.getItem("token")) {
+      setActionMessage("Masuk untuk menyimpan video ke playlist.");
+      return;
+    }
+    try {
+      const response = await api.get("/api/playlists");
+      setPlaylistOptions(response.data.playlists || []);
+      setShowPlaylistMenu(true);
+    } catch (requestError) {
+      setActionMessage(
+        requestError.response?.data?.message || "Playlist gagal dimuat.",
+      );
+    }
+  };
+
+  const saveToPlaylist = async (playlist) => {
+    try {
+      await api.post(`/api/playlists/${playlist.id}/videos`, {
+        videoId: video.id,
+      });
+      setShowPlaylistMenu(false);
+      setActionMessage(`Video ditambahkan ke "${playlist.name}".`);
+    } catch (requestError) {
+      setActionMessage(
+        requestError.response?.data?.message || "Video gagal disimpan.",
+      );
+    }
+  };
+
+  const views = formatViews(video?.youtube_views ?? video?.views);
+  const localViews =
+    video?.youtube_views != null ? formatViews(video?.views) : null;
+  const resumeAt = Number(new URLSearchParams(location.search).get("t")) || 0;
   const canSubscribe =
-    video?.user_id && Number(video.user_id) !== currentUserId;
+    (!video?.user_id && video?.youtube_channel_id) ||
+    (video?.user_id && Number(video.user_id) !== currentUserId);
 
   return (
     <Container>
       <Content>
         <VideoWrapper>
-          {video?.embed_id ? (
-            <iframe
-              src={`https://www.youtube.com/embed/${encodeURIComponent(video.embed_id)}`}
-              title={video.title || "Video YouTube"}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+          {video?.youtube_video_id ? (
+            <>
+              <YouTubePlayer
+                videoId={video.youtube_video_id}
+                startSeconds={resumeAt}
+                onProgress={savePlaybackProgress}
+                onQualifiedView={recordQualifiedView}
+                onError={setPlayerError}
+              />
+              {playerError && <PlayerStatus role="alert">{playerError}</PlayerStatus>}
+            </>
           ) : (
             <PlayerStatus role={videoError ? "alert" : "status"}>
               {videoError || (loading ? "Memuat video..." : "Video tidak tersedia.")}
@@ -489,7 +621,13 @@ const Video = () => {
         </VideoWrapper>
 
         <Title>{video?.title || (loading ? "Memuat detail video..." : "Video tidak tersedia")}</Title>
-        {views && <Info>{views}</Info>}
+        {views && (
+          <Info>
+            {views}
+            {video?.youtube_views != null ? " di YouTube" : ""}
+            {localViews ? ` • ${localViews} di clone` : ""}
+          </Info>
+        )}
         <Details>
           <ChannelContainer>
             <ChannelInfo>
@@ -516,10 +654,15 @@ const Video = () => {
                     video?.channel_name || "Kanal tidak tersedia"
                   )}
                 </ChannelName>
-                {video?.channel_subscribers && (
+                {video?.channel_subscribers != null && (
                   <SubscriberCount>
                     {Number(video.channel_subscribers).toLocaleString("id-ID")}{" "}
                     subscriber
+                  </SubscriberCount>
+                )}
+                {!video?.channel_subscribers && localSubscriberCount != null && (
+                  <SubscriberCount>
+                    {localSubscriberCount.toLocaleString("id-ID")} subscriber
                   </SubscriberCount>
                 )}
               </ChannelDetails>
@@ -553,7 +696,7 @@ const Video = () => {
                   ) : (
                     <ThumbUpOutlinedIcon />
                   )}
-                  Suka
+                  Suka {reactionCounts.likes ? reactionCounts.likes : ""}
                 </ActionButton>
                 <ActionButton
                   type="button"
@@ -566,6 +709,7 @@ const Video = () => {
                   ) : (
                     <ThumbDownOutlinedIcon />
                   )}
+                  {reactionCounts.dislikes || ""}
                 </ActionButton>
               </>
             )}
@@ -573,8 +717,36 @@ const Video = () => {
               <ShareIcon />
               Bagikan
             </ActionButton>
+            {video?.id && (
+              <ActionButton type="button" onClick={openPlaylistMenu}>
+                Simpan ke playlist
+              </ActionButton>
+            )}
           </ActionContainer>
         </Details>
+        {showPlaylistMenu && (
+          <PlaylistMenu aria-label="Pilih playlist">
+            {playlistOptions.length ? (
+              playlistOptions.map((playlist) => (
+                <ActionButton
+                  type="button"
+                  key={playlist.id}
+                  onClick={() => saveToPlaylist(playlist)}
+                >
+                  {playlist.name}
+                </ActionButton>
+              ))
+            ) : (
+              <Message>Buat playlist terlebih dahulu.</Message>
+            )}
+            <ActionButton
+              type="button"
+              onClick={() => setShowPlaylistMenu(false)}
+            >
+              Tutup
+            </ActionButton>
+          </PlaylistMenu>
+        )}
         {actionMessage && <Message role="status">{actionMessage}</Message>}
         <Description>
           {video?.description || "Deskripsi belum tersedia."}

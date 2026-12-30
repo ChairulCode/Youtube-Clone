@@ -1,281 +1,295 @@
-import styled from "styled-components";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import styled from "styled-components";
 import api from "../api";
 
-const PlaylistPage = styled.div`
-  background-color: ${({ theme }) => theme.bgLighter};
-  color: white;
-  padding: 20px;
+const Page = styled.div`
   min-height: 100vh;
+  padding: 20px;
   color: ${({ theme }) => theme.text};
 `;
 
 const Title = styled.h1`
+  margin: 0 0 20px;
   font-size: 24px;
-  font-weight: bold;
+`;
+
+const CreateForm = styled.form`
+  display: flex;
+  gap: 10px;
   margin-bottom: 20px;
-`;
 
-const PlaylistGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-`;
-
-const PlaylistCard = styled.div`
-  background-color: ${({ theme }) => theme.bgLighter};
-  border-radius: 8px;
-  overflow: hidden;
-  position: relative;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-
-  &:hover .hover-overlay {
-    opacity: 1;
-    visibility: visible;
+  input {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid ${({ theme }) => theme.border};
+    border-radius: 8px;
+    background: ${({ theme }) => theme.bgLighter};
+    color: ${({ theme }) => theme.text};
   }
+`;
+
+const Button = styled.button`
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: ${({ theme }) => theme.soft};
+  color: ${({ theme }) => theme.text};
+  cursor: pointer;
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+`;
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+`;
+
+const Card = styled.article`
+  overflow: hidden;
+  border-radius: 10px;
+  background: ${({ theme }) => theme.bgLighter};
 `;
 
 const Thumbnail = styled.img`
+  display: block;
   width: 100%;
-  height: 140px;
-  object-fit: contain;
-  background-color: #000;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: ${({ theme }) => theme.soft};
 `;
 
-const PlaylistInfo = styled.div`
-  padding: 10px;
+const CardBody = styled.div`
+  padding: 12px;
 `;
 
-const PlaylistTitle = styled.h3`
-  font-size: 18px;
-  font-weight: bold;
-  margin: 0 0 5px;
+const PlaylistName = styled.h2`
+  margin: 0 0 6px;
+  font-size: 17px;
 `;
 
-const PlaylistDetails = styled.p`
-  font-size: 14px;
-  color: #aaa;
-  margin: 0;
+const Details = styled.p`
+  margin: 0 0 12px;
+  color: ${({ theme }) => theme.textSoft};
+  font-size: 13px;
 `;
 
-// Hover Overlay
-const HoverOverlay = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.6);
+const Actions = styled.div`
   display: flex;
-  justify-content: center;
-  align-items: center;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
+  gap: 8px;
+  flex-wrap: wrap;
 `;
 
-const PlayAllButton = styled.button`
-  background-color: #ff0000;
-  color: white;
-  border: none;
-  border-radius: 20px;
-  padding: 10px 20px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
+const PlaylistVideos = styled.section`
+  grid-column: 1 / -1;
+  padding: 16px;
+  border-radius: 10px;
+  background: ${({ theme }) => theme.bgLighter};
+`;
+
+const VideoRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid ${({ theme }) => theme.border};
 
-  &:hover {
-    background-color: #cc0000;
+  a {
+    flex: 1;
+    min-width: 0;
+    color: ${({ theme }) => theme.text};
+    text-decoration: none;
   }
 `;
 
-const PlayIcon = styled.span`
-  font-size: 20px;
+const Message = styled.p`
+  color: ${({ theme }) => theme.textSoft};
 `;
 
-const PlaylistCardList = [
-  {
-    id: 1,
-    title: "Serial akhir zaman",
-    thumbnail:
-      "https://i.ytimg.com/vi/IiMCIanDxnY/hqdefault.jpg?sqp=-oaymwEXCNACELwBSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCgbwBsFpckuldD3R20BPuX2TwcXA",
-    author: "Bro gamal",
-    details: "27 video",
-  },
-  {
-    id: 2,
-    title: "Biologi",
-    thumbnail:
-      "https://i.ytimg.com/vi/Dq9sxagzOkg/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBbHi0qcZ_o6VbMEDgTkN6D3PEwKg",
-    author: "Kok Bisa?",
-    details: "92 video",
-  },
-  {
-    id: 3,
-    title: "Philoshoper",
-    thumbnail:
-      "https://i.ytimg.com/vi/N2gFMyMcklo/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDqpZRcBq4wsH4JlowPQ8KZxCnrJA",
-    author: "Ardhianzy",
-    details: "5 video",
-  },
-  {
-    id: 4,
-    title: "Sejarah tokoh dunia",
-    thumbnail:
-      "https://i.ytimg.com/vi/b6xWnpB9xRA/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLAP1aBkVpdk_vGQnibQ-xikbdfePQ",
-    author: "Inspect History (ID)",
-    details: "80 video",
-  },
-  {
-    id: 5,
-    title: "React Setup Subscriber",
-    thumbnail:
-      "https://i.ytimg.com/vi/ND1icNJGplo/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLAYkG0BtjAGFeLkCRFSt6_Dq_r9Vg",
-    author: "ochaxt",
-    details: "23 video",
-  },
-  {
-    id: 6,
-    title: "Insiden Sains",
-    thumbnail:
-      "https://i.ytimg.com/vi/sc8lPAtwNbk/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBRZu30dsYb9KGzjgPEW58muhCwEg",
-    author: "fajrul fx",
-    details: "7 video",
-  },
-  {
-    id: 7,
-    title: "FIKSI ILMIAH",
-    thumbnail: "https://i.ytimg.com/vi/_nNE3SdIFpk/maxresdefault.jpg",
-    author: "IQ7",
-    details: "75 video",
-  },
-  {
-    id: 8,
-    title: "REACTION DEANKT",
-    thumbnail:
-      "https://i.ytimg.com/vi/mPLmOIN5xDQ/hq720.jpg?sqp=-oaymwEXCK4FEIIDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA6zKzyW5QL0eUApwKAhmL8GCe7lA",
-    author: "DEANKT",
-    details: "19 video",
-  },
-  {
-    id: 9,
-    title: "Black Myth Wukong Playlist MiawAug Indonesia",
-    thumbnail:
-      "https://i.ytimg.com/vi/KK1KSqDLvQc/hq720.jpg?sqp=-oaymwEXCK4FEIIDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCIDRVo4bf70GbrJu1emzgnBrlsEw",
-    author: "Gadgetin",
-    details: "43 video",
-  },
-  {
-    id: 10,
-    title: "FAKTA DUNIA🌍",
-    thumbnail: "https://i.ytimg.com/vi/H_UfH_vY_Y4/hqdefault.jpg",
-    author: "INVOICE INDONESIA",
-    details: "367 video",
-  },
-  {
-    id: 11,
-    title: "VATRICK V2",
-    thumbnail: "https://i.ytimg.com/vi/ELZqy3v9HrE/maxresdefault.jpg",
-    author: "MyNameIsMail",
-    details: "6 video",
-  },
-  {
-    id: 12,
-    title: "Project Silvia S15 Rocket Bunny",
-    thumbnail:
-      "https://i.ytimg.com/vi/2Qi74YPNPiU/hq720.jpg?sqp=-oaymwEXCK4FEIIDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLD1TMg-htUIhscPA6uUM_0-dgCRAQ",
-    author: "Garasi Drift",
-    details: "20 video",
-  },
-];
-
 const Playlist = () => {
-  const [playlists, setPlaylists] = useState(
-    PlaylistCardList.map((playlist) => ({
-      id: playlist.id,
-      name: playlist.title,
-      thumbnail: playlist.thumbnail,
-      author: playlist.author,
-      details: playlist.details,
-    }))
-  );
+  const [playlists, setPlaylists] = useState([]);
   const [name, setName] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const loadPlaylists = async () => {
+    const response = await api.get("/api/playlists");
+    setPlaylists(response.data.playlists || []);
+  };
 
   useEffect(() => {
+    let active = true;
     api
       .get("/api/playlists")
-      .then((response) =>
-        setPlaylists(
-          response.data.playlists.map((playlist) => ({
-            id: playlist.id,
-            name: playlist.name,
-            thumbnail: "",
-            author: "My playlist",
-            details: "0 videos",
-          }))
-        )
-      )
-      .catch(() => undefined);
+      .then((response) => {
+        if (active) setPlaylists(response.data.playlists || []);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message || "Playlist gagal dimuat.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const createPlaylist = async (event) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    setError("");
     try {
-      const response = await api.post("/api/playlists", { name });
-      setPlaylists((current) => [
-        {
-          id: response.data.id,
-          name: response.data.name,
-          thumbnail: "",
-          author: "My playlist",
-          details: "0 videos",
-        },
-        ...current,
-      ]);
+      await api.post("/api/playlists", { name });
       setName("");
-    } catch {
-      // The API handles authentication and validation errors.
+      await loadPlaylists();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Playlist gagal dibuat.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openPlaylist = async (playlist) => {
+    setError("");
+    try {
+      const response = await api.get(`/api/playlists/${playlist.id}`);
+      setSelected(response.data.playlist);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Detail playlist gagal dimuat.",
+      );
+    }
+  };
+
+  const deletePlaylist = async (playlist) => {
+    if (!window.confirm(`Hapus playlist "${playlist.name}"?`)) return;
+    try {
+      await api.delete(`/api/playlists/${playlist.id}`);
+      if (selected?.id === playlist.id) setSelected(null);
+      await loadPlaylists();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Playlist gagal dihapus.",
+      );
+    }
+  };
+
+  const removeVideo = async (videoId) => {
+    if (!selected) return;
+    try {
+      await api.delete(
+        `/api/playlists/${selected.id}/videos/${videoId}`,
+      );
+      await openPlaylist(selected);
+      await loadPlaylists();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Video gagal dihapus dari playlist.",
+      );
+    }
+  };
+
+  const moveVideo = async (index, offset) => {
+    if (!selected) return;
+    const reordered = [...selected.videos];
+    const target = index + offset;
+    if (target < 0 || target >= reordered.length) return;
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    try {
+      await api.put(`/api/playlists/${selected.id}/videos/order`, {
+        videoIds: reordered.map((video) => video.id),
+      });
+      setSelected({ ...selected, videos: reordered });
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Urutan playlist gagal disimpan.",
+      );
     }
   };
 
   return (
-    <PlaylistPage>
+    <Page>
       <Title>Playlist</Title>
-      <form onSubmit={createPlaylist} style={{ marginBottom: "20px" }}>
+      <CreateForm onSubmit={createPlaylist}>
         <input
+          aria-label="Nama playlist"
           value={name}
+          maxLength={255}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Playlist name"
+          placeholder="Nama playlist"
         />
-        <button type="submit">Create</button>
-      </form>
-      <PlaylistGrid>
+        <Button type="submit" disabled={busy}>
+          {busy ? "Menyimpan..." : "Buat playlist"}
+        </Button>
+      </CreateForm>
+      {error && <Message role="alert">{error}</Message>}
+      {playlists.length === 0 && !error && (
+        <Message>Belum ada playlist. Buat playlist untuk mulai menyimpan video.</Message>
+      )}
+      <Grid>
         {playlists.map((playlist) => (
-          <PlaylistCard key={playlist.id}>
-            <Thumbnail
-              src={playlist.thumbnail || "https://i.ytimg.com/vi/4Jt78n_A7jM/hq720.jpg"}
-              alt={playlist.name}
-            />
-            <HoverOverlay className="hover-overlay">
-              <PlayAllButton>
-                <PlayIcon>▶</PlayIcon> Putar Semua
-              </PlayAllButton>
-            </HoverOverlay>
-            <PlaylistInfo>
-              <PlaylistTitle>{playlist.name}</PlaylistTitle>
-              <PlaylistDetails>
-                {playlist.author} • {playlist.details}
-              </PlaylistDetails>
-            </PlaylistInfo>
-          </PlaylistCard>
+          <Card key={playlist.id}>
+            {playlist.thumbnail && (
+              <Thumbnail src={playlist.thumbnail} alt="" loading="lazy" />
+            )}
+            <CardBody>
+              <PlaylistName>{playlist.name}</PlaylistName>
+              <Details>{playlist.video_count || 0} video</Details>
+              <Actions>
+                <Button type="button" onClick={() => openPlaylist(playlist)}>
+                  Lihat video
+                </Button>
+                <Button type="button" onClick={() => deletePlaylist(playlist)}>
+                  Hapus
+                </Button>
+              </Actions>
+            </CardBody>
+          </Card>
         ))}
-      </PlaylistGrid>
-    </PlaylistPage>
+        {selected && (
+          <PlaylistVideos>
+            <h2>{selected.name}</h2>
+            {!selected.videos.length && <Message>Playlist masih kosong.</Message>}
+            {selected.videos.map((video, index) => (
+              <VideoRow key={video.id}>
+                <Link to={`/video/${video.id}`}>{video.title}</Link>
+                <Button
+                  type="button"
+                  aria-label={`Pindahkan ${video.title} ke atas`}
+                  disabled={index === 0}
+                  onClick={() => moveVideo(index, -1)}
+                >
+                  ↑
+                </Button>
+                <Button
+                  type="button"
+                  aria-label={`Pindahkan ${video.title} ke bawah`}
+                  disabled={index === selected.videos.length - 1}
+                  onClick={() => moveVideo(index, 1)}
+                >
+                  ↓
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => removeVideo(video.id)}
+                >
+                  Hapus
+                </Button>
+              </VideoRow>
+            ))}
+          </PlaylistVideos>
+        )}
+      </Grid>
+    </Page>
   );
 };
 

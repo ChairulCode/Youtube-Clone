@@ -1,76 +1,16 @@
-import styled from "styled-components";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import styled from "styled-components";
 import api from "../api";
 
-const videoData = [
-  {
-    id: 1,
-    date: "Today",
-    title:
-      "399 Ribu ! Setup Gaming Lengkap, Harga Hemat | Fantech Bundling P51 Review !",
-    views: "67 thousand",
-    duration: "09.10",
-    thumbnail:
-      "https://i.ytimg.com/vi/dW-8yh58LXM/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLAvL2ZqrAsdX4v9Yjpp-7RmD-ER8w",
-  },
-  {
-    id: 2,
-    date: "Yesterday",
-    title:
-      "YAKIN MASIH MAU MAKAN, dari diinjak-injak sampai pakai ketiak Ini proses pembuatan makanan..",
-    views: "3.3 million ",
-    duration: "08.44",
-    thumbnail:
-      "https://i.ytimg.com/vi/d71wxYIy9bE/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLDcBknsRwarJPd8IXo9ifPHG5815w",
-  },
-  {
-    id: 3,
-    date: "Yesterday",
-    title: "PC 15 Juta VS PS5 Pro | Test 4K Ray Tracing, Mending Mana? ",
-    views: "65 thousand ",
-    duration: "13.52",
-    thumbnail:
-      "https://i.ytimg.com/vi/X4jqPAXlRqg/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLDpYh44-yDTVpq3JwBtb5DrCf_TPw",
-  },
-  {
-    id: 4,
-    date: "Yesterday",
-    title: "2.000 Orang Bertarung Demi $5.000.000",
-    views: "107 million ",
-    duration: "24.44",
-    thumbnail: "https://i.ytimg.com/vi/pqSNnfDpwRo/maxresdefault.jpg",
-  },
-  {
-    id: 5,
-    date: "Yesterday",
-    title:
-      "Perjalanan Ke Pusat Bumi (Memakan waktu 8 hari, saya kehilangan 10 kg)",
-    views: "25 million ",
-    duration: "35.42",
-    thumbnail: "https://i.ytimg.com/vi/XE_SzHgYtHc/sddefault.jpg",
-  },
-  {
-    id: 6,
-    date: "Yesterday",
-    title:
-      "Bagaimana rasanya tumbuh besar di kota terdingin di dunia? −71°C Yakutsk",
-    views: "3,5 million ",
-    duration: "15.01",
-    thumbnail:
-      "https://i.ytimg.com/vi/s99VfNsqZNg/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLCFSJDtkgpHo4gBF9zEgfdE2Ui2Vw",
-  },
-];
-
 const Container = styled.div`
-  background-color: ${({ theme }) => theme.bgLighter};
-  color: ${({ theme }) => theme.text};
   padding: clamp(12px, 3vw, 20px);
-  font-family: Arial, sans-serif;
+  color: ${({ theme }) => theme.text};
 `;
 
 const Header = styled.h1`
-  font-size: 24px;
   margin-bottom: 20px;
+  font-size: 24px;
 `;
 
 const Group = styled.div`
@@ -78,105 +18,154 @@ const Group = styled.div`
 `;
 
 const DateHeading = styled.h2`
-  font-size: 18px;
   margin-bottom: 10px;
+  font-size: 18px;
 `;
 
 const Video = styled.div`
   display: flex;
   align-items: center;
-  margin-bottom: 15px;
   min-width: 0;
+  margin-bottom: 15px;
+`;
+
+const VideoLink = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
 `;
 
 const Thumbnail = styled.img`
   width: min(200px, 35vw);
   aspect-ratio: 16 / 9;
-  height: auto;
+  flex: 0 0 min(200px, 35vw);
   object-fit: cover;
   border-radius: 5px;
-  flex: 0 0 min(200px, 35vw);
+  background: ${({ theme }) => theme.soft};
 `;
 
 const Details = styled.div`
-  margin-left: clamp(8px, 2vw, 15px);
   flex: 1;
   min-width: 0;
-  color: ${({ theme }) => theme.text};
 `;
 
 const Title = styled.h3`
-  font-size: 16px;
-  font-weight: bold;
+  margin: 0 0 6px;
   overflow-wrap: anywhere;
+  font-size: 16px;
 `;
 
 const Info = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.textSoft};
   font-size: 14px;
 `;
 
 const DeleteButton = styled.button`
-  background: none;
-  border: none;
-  color: white;
-  font-size: 18px;
-  cursor: pointer;
+  padding: 8px;
+  border: 0;
+  background: transparent;
   color: ${({ theme }) => theme.text};
-
-  &:hover {
-    color: red;
-  }
+  cursor: pointer;
 `;
 
+const Message = styled.p`
+  color: ${({ theme }) => theme.textSoft};
+`;
+
+function formatTime(seconds) {
+  const value = Number(seconds) || 0;
+  return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
+}
+
 const History = () => {
-  const [videos, setVideos] = useState(videoData);
+  const [videos, setVideos] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     api
       .get("/api/history")
-      .then((response) =>
+      .then((response) => {
+        if (!active) return;
         setVideos(
-          response.data.history.map((video) => ({
-            id: video.id,
-            date: "Today",
-            title: video.title,
-            views: String(video.views || 0),
-            duration: "—",
-            thumbnail: video.thumbnail,
-          }))
-        )
-      )
-      .catch(() => setVideos(videoData));
+          (response.data.history || []).map((video) => {
+            const watchedAt = new Date(video.watched_at);
+            return {
+              ...video,
+              date: watchedAt.toLocaleDateString("id-ID"),
+            };
+          }),
+        );
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message || "Riwayat gagal dimuat.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleDelete = (id) => {
-    const updatedVideos = videos.filter((video) => video.id !== id);
-    setVideos(updatedVideos);
+  const handleDelete = async (id) => {
+    try {
+      await api.delete(`/api/history/${id}`);
+      setVideos((current) => current.filter((video) => video.id !== id));
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message || "Riwayat gagal dihapus.",
+      );
+    }
   };
 
-  const groupedData = videos.reduce((acc, video) => {
-    if (!acc[video.date]) acc[video.date] = [];
-    acc[video.date].push(video);
-    return acc;
+  const groupedData = videos.reduce((groups, video) => {
+    if (!groups[video.date]) groups[video.date] = [];
+    groups[video.date].push(video);
+    return groups;
   }, {});
 
   return (
     <Container>
-      <Header>History</Header>
-      {Object.keys(groupedData).map((date) => (
+      <Header>Riwayat tontonan</Header>
+      {error && <Message role="alert">{error}</Message>}
+      {!error && videos.length === 0 && <Message>Belum ada riwayat tontonan.</Message>}
+      {Object.entries(groupedData).map(([date, group]) => (
         <Group key={date}>
           <DateHeading>{date}</DateHeading>
-          {groupedData[date].map((video) => (
+          {group.map((video) => (
             <Video key={video.id}>
-              <Thumbnail src={video.thumbnail} alt={video.title} />
-              <Details>
-                <Title>{video.title}</Title>
-                <Info>
-                  {video.views} x views • {video.duration}
-                </Info>
-              </Details>
-              <DeleteButton onClick={() => handleDelete(video.id)}>
-                X
+              <VideoLink
+                to={`/video/${video.id}?t=${Number(video.progress_seconds) || 0}`}
+              >
+                <Thumbnail src={video.thumbnail} alt="" loading="lazy" />
+                <Details>
+                  <Title>{video.title}</Title>
+                  <Info>
+                    {video.completed
+                      ? "Selesai ditonton"
+                      : `Lanjutkan dari ${formatTime(video.progress_seconds)}`}
+                    {video.duration_seconds
+                      ? ` • ${formatTime(video.duration_seconds)}`
+                      : ""}
+                  </Info>
+                </Details>
+              </VideoLink>
+              <DeleteButton
+                type="button"
+                aria-label={`Hapus ${video.title} dari riwayat`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  handleDelete(video.id);
+                }}
+              >
+                Hapus
               </DeleteButton>
             </Video>
           ))}

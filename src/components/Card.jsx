@@ -100,7 +100,7 @@ const Card = ({ video, type = "md" }) => {
   if (!video) return null;
 
   const to = video.id ? `/video/${video.id}` : "/";
-  const views = formatViews(video.views);
+  const views = formatViews(video.youtube_views ?? video.views);
   const publishedAt = formatPublishedAt(video.published_at || video.created_at);
 
   return (
@@ -173,6 +173,7 @@ Card.propTypes = {
     channel_avatar: PropTypes.string,
     channel_subscribers: PropTypes.string,
     views: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    youtube_views: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     published_at: PropTypes.string,
     created_at: PropTypes.string,
   }),

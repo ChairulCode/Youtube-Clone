@@ -50,6 +50,17 @@ const Status = styled.p`
   text-align: center;
 `;
 
+const LoadMore = styled.button`
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: ${({ theme }) => theme.soft};
+  color: ${({ theme }) => theme.text};
+  cursor: pointer;
+`;
+
 const Skeleton = styled.div`
   min-width: 0;
   margin-bottom: 16px;
@@ -78,19 +89,21 @@ const SkeletonLine = styled.div`
 `;
 
 const categories = [
-  { label: "Semua", keywords: [] },
-  { label: "Musik", keywords: ["music", "musik", "song", "lagu", "official"] },
-  { label: "Gaming", keywords: ["gaming", "game", "genshin", "ps5", "pc "] },
-  { label: "Olahraga", keywords: ["football", "sport", "highlight", "juventus", "real madrid"] },
-  { label: "Berita", keywords: ["news", "berita", "politik", "prabowo", "putin"] },
-  { label: "Teknologi", keywords: ["javascript", "html", "css", "react", "node", "express", "mysql", "tutorial"] },
+  { label: "Semua", value: "" },
+  { label: "Musik", value: "music" },
+  { label: "Gaming", value: "gaming" },
+  { label: "Olahraga", value: "sports" },
+  { label: "Berita", value: "news" },
+  { label: "Teknologi", value: "technology" },
 ];
 
 const Home = () => {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [activeCategory, setActiveCategory] = useState("Semua");
+  const [nextCursor, setNextCursor] = useState(null);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem("isLoggedIn");
@@ -108,80 +121,56 @@ const Home = () => {
 
       localStorage.removeItem("isLoggedIn");
     }
+  }, []);
 
-    let seenVideoIds = [];
-    try {
-      const savedVideoIds = JSON.parse(
-        localStorage.getItem("youtubeCloneSeenVideos") || "[]",
-      );
-      if (Array.isArray(savedVideoIds)) {
-        seenVideoIds = savedVideoIds.filter(
-          (id) => Number.isSafeInteger(id) && id > 0,
-        );
-      }
-    } catch {
-      localStorage.removeItem("youtubeCloneSeenVideos");
-    }
-
-    const fetchVideos = (excludedIds) =>
-      api.get("/api/videos", {
-        params: {
-          limit: 100,
-          exclude: excludedIds.join(","),
-          t: Date.now(),
-        },
+  useEffect(() => {
+    let active = true;
+    setVideos([]);
+    setNextCursor(null);
+    setLoading(true);
+    setError("");
+    const category = categories.find((item) => item.label === activeCategory)?.value;
+    api
+      .get("/api/videos", {
+        params: { limit: 12, ...(category ? { category } : {}) },
+      })
+      .then((response) => {
+        if (!active) return;
+        setVideos(response.data.videos || []);
+        setNextCursor(response.data.nextCursor || null);
+      })
+      .catch(() => {
+        if (active) setError("Gagal memuat video. Coba refresh halaman.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
-    let active = true;
-    const loadVideos = async () => {
-      try {
-        let response = await fetchVideos(seenVideoIds);
-        let nextVideos = response.data.videos || [];
-
-        if (nextVideos.length === 0 && seenVideoIds.length > 0) {
-          localStorage.removeItem("youtubeCloneSeenVideos");
-          seenVideoIds = [];
-          response = await fetchVideos(seenVideoIds);
-          nextVideos = response.data.videos || [];
-        }
-
-        if (!active) return;
-        const seenIds = new Set([
-          ...seenVideoIds,
-          ...nextVideos.map((video) => video.id),
-        ]);
-        localStorage.setItem(
-          "youtubeCloneSeenVideos",
-          JSON.stringify([...seenIds]),
-        );
-        setVideos(nextVideos);
-      } catch {
-        if (active) setError("Gagal memuat video. Coba refresh halaman.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    loadVideos();
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeCategory]);
 
-  const selectedCategory = categories.find(
-    (category) => category.label === activeCategory,
-  );
-  const filteredVideos =
-    activeCategory === "Semua"
-      ? videos
-      : videos.filter((video) => {
-          const text = `${video.title || ""} ${video.description || ""} ${
-            video.channel_name || ""
-          }`.toLocaleLowerCase("id-ID");
-          return selectedCategory.keywords.some((keyword) =>
-            text.includes(keyword),
-          );
-        });
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const category = categories.find((item) => item.label === activeCategory)?.value;
+      const response = await api.get("/api/videos", {
+        params: {
+          limit: 12,
+          cursor: nextCursor,
+          ...(category ? { category } : {}),
+        },
+      });
+      setVideos((current) => [...current, ...(response.data.videos || [])]);
+      setNextCursor(response.data.nextCursor || null);
+    } catch {
+      setError("Gagal memuat video berikutnya. Coba lagi.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <>
@@ -209,16 +198,18 @@ const Home = () => {
           ))}
         {!loading &&
           !error &&
-          filteredVideos.map((video) => (
+          videos.map((video) => (
             <Card key={video.id} video={video} />
           ))}
         {!loading && !error && videos.length === 0 && (
           <Status>Belum ada video yang tersedia saat ini.</Status>
         )}
-        {!loading && !error && videos.length > 0 && filteredVideos.length === 0 && (
-          <Status>Tidak ada video dalam kategori ini.</Status>
-        )}
         {error && <Status role="alert">{error}</Status>}
+        {!loading && videos.length > 0 && nextCursor && (
+          <LoadMore type="button" disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? "Memuat..." : "Muat lebih banyak"}
+          </LoadMore>
+        )}
       </Container>
     </>
   );

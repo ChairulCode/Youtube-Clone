@@ -147,7 +147,7 @@ export const SignUp = () => {
         password,
       });
 
-      if (response.status === 200 && response.data.success) {
+      if (response.status === 201 && response.data.success) {
         setMessage("Sign Up Successful!");
         setIsError(false);
         setIsPopupOpen(true);

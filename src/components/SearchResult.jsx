@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import api from "../api";
-import { formatPublishedAt } from "../utils/videoFormat";
+import { formatPublishedAt, formatViews } from "../utils/videoFormat";
 
 const Container = styled.div`
   display: flex;
@@ -36,6 +36,16 @@ const SortSelect = styled.select`
   border: 1px solid ${({ theme }) => theme.border};
   border-radius: 8px;
   background: ${({ theme }) => theme.bgLighter};
+  color: ${({ theme }) => theme.text};
+  cursor: pointer;
+`;
+
+const MoreButton = styled.button`
+  align-self: center;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: ${({ theme }) => theme.soft};
   color: ${({ theme }) => theme.text};
   cursor: pointer;
 `;
@@ -164,7 +174,8 @@ function mapSearchResult(item) {
   const thumbnails = snippet.thumbnails || {};
 
   return {
-    embed_id: item.id?.videoId,
+    youtube_video_id: item.id?.videoId,
+    youtube_channel_id: snippet.channelId || "",
     title: snippet.title || "Video YouTube",
     description: snippet.description || "",
     thumbnail:
@@ -176,6 +187,10 @@ function mapSearchResult(item) {
       "",
     channel_name: snippet.channelTitle || "",
     published_at: snippet.publishedAt || "",
+    youtube_views:
+      item.statistics?.viewCount != null
+        ? Number(item.statistics.viewCount)
+        : null,
   };
 }
 
@@ -184,52 +199,77 @@ const SearchResults = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sortOrder, setSortOrder] = useState("relevance");
+  const [categoryId, setCategoryId] = useState("");
+  const [nextPageToken, setNextPageToken] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const location = useLocation();
   const query = new URLSearchParams(location.search).get("q")?.trim() || "";
 
   useEffect(() => {
     const controller = new AbortController();
-
     if (!query) {
       setVideos([]);
       setError("");
       setLoading(false);
+      setNextPageToken(null);
       return () => controller.abort();
     }
-
-    const fetchVideos = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await api.get("/api/youtube/search", {
-          params: { q: query },
-          signal: controller.signal,
-        });
+    setLoading(true);
+    setError("");
+    setNextPageToken(null);
+    api
+      .get("/api/youtube/search", {
+        params: {
+          q: query,
+          order: sortOrder === "newest" ? "date" : "relevance",
+          ...(categoryId ? { categoryId } : {}),
+        },
+        signal: controller.signal,
+      })
+      .then((response) => {
+        if (controller.signal.aborted) return;
         setVideos(Array.isArray(response.data.items) ? response.data.items : []);
-      } catch (requestError) {
+        setNextPageToken(response.data.nextPageToken || null);
+      })
+      .catch((requestError) => {
         if (!controller.signal.aborted) {
           setError(
             requestError.response?.data?.message ||
               "Terjadi kesalahan saat mengambil hasil pencarian.",
           );
         }
-      } finally {
+      })
+      .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-
-    fetchVideos();
+      });
     return () => controller.abort();
-  }, [query]);
+  }, [categoryId, query, sortOrder]);
 
-  const visibleVideos = useMemo(() => {
-    if (sortOrder === "relevance") return videos;
-    return [...videos].sort(
-      (first, second) =>
-        new Date(second.snippet?.publishedAt || 0) -
-        new Date(first.snippet?.publishedAt || 0),
-    );
-  }, [sortOrder, videos]);
+  const loadMore = async () => {
+    if (!nextPageToken || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await api.get("/api/youtube/search", {
+        params: {
+          q: query,
+          order: sortOrder === "newest" ? "date" : "relevance",
+          pageToken: nextPageToken,
+          ...(categoryId ? { categoryId } : {}),
+        },
+      });
+      setVideos((current) => [...current, ...(response.data.items || [])]);
+      setNextPageToken(response.data.nextPageToken || null);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Gagal memuat hasil berikutnya.",
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const visibleVideos = videos;
 
   return (
     <Container>
@@ -244,6 +284,19 @@ const SearchResults = () => {
           >
             <option value="relevance">Relevansi</option>
             <option value="newest">Terbaru</option>
+          </SortSelect>
+          <label htmlFor="search-category">Kategori:</label>
+          <SortSelect
+            id="search-category"
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+          >
+            <option value="">Semua</option>
+            <option value="10">Musik</option>
+            <option value="20">Gaming</option>
+            <option value="17">Olahraga</option>
+            <option value="25">Berita</option>
+            <option value="28">Teknologi</option>
           </SortSelect>
         </SortRow>
       )}
@@ -272,11 +325,14 @@ const SearchResults = () => {
 
           const video = mapSearchResult(item);
           const publishedAt = formatPublishedAt(video.published_at);
+          const to = item.local_video_id
+            ? `/video/${item.local_video_id}`
+            : `/watch/${videoId}?q=${encodeURIComponent(query)}`;
 
           return (
             <VideoCard
               key={videoId}
-              to={`/watch/${videoId}?q=${encodeURIComponent(query)}`}
+              to={to}
               state={{ video }}
               aria-label={`Tonton ${video.title}`}
             >
@@ -285,6 +341,9 @@ const SearchResults = () => {
                 <Title>{video.title}</Title>
                 <Metadata>
                   {video.channel_name}
+                  {item.statistics?.viewCount != null
+                    ? ` • ${formatViews(item.statistics.viewCount)}`
+                    : ""}
                   {publishedAt ? ` • ${publishedAt}` : ""}
                 </Metadata>
                 {video.description && <Description>{video.description}</Description>}
@@ -292,6 +351,11 @@ const SearchResults = () => {
             </VideoCard>
           );
         })}
+      {!loading && !error && nextPageToken && (
+        <MoreButton type="button" disabled={loadingMore} onClick={loadMore}>
+          {loadingMore ? "Memuat..." : "Muat lebih banyak"}
+        </MoreButton>
+      )}
     </Container>
   );
 };
