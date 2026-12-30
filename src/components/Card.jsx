@@ -198,7 +198,7 @@ const Info = styled.div`
   }
 `;
 
-const Card = ({ video, type = "md" }) => {
+const Card = ({ video, type = "md", onThumbnailUnavailable }) => {
   const [failedThumbnail, setFailedThumbnail] = useState(null);
   const [failedAvatar, setFailedAvatar] = useState(null);
   if (!video) return null;
@@ -220,7 +220,12 @@ const Card = ({ video, type = "md" }) => {
             alt=""
             loading="lazy"
             decoding="async"
-            onError={() => setFailedThumbnail(thumbnail)}
+            onError={() => {
+              setFailedThumbnail(thumbnail);
+              if (video.youtube_video_id) {
+                onThumbnailUnavailable?.(video.id);
+              }
+            }}
             onLoad={(event) => {
               if (
                 isLowResolutionYoutubePlaceholder(
@@ -306,6 +311,7 @@ Card.propTypes = {
     id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     title: PropTypes.string,
     thumbnail: PropTypes.string,
+    youtube_video_id: PropTypes.string,
     channel_name: PropTypes.string,
     channel_url: PropTypes.string,
     channel_avatar: PropTypes.string,
@@ -317,6 +323,7 @@ Card.propTypes = {
     created_at: PropTypes.string,
   }),
   type: PropTypes.oneOf(["sm", "md"]),
+  onThumbnailUnavailable: PropTypes.func,
 };
 
 export default Card;

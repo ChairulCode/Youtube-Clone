@@ -199,7 +199,15 @@ const Home = () => {
         {!loading &&
           !error &&
           videos.map((video) => (
-            <Card key={video.id} video={video} />
+            <Card
+              key={video.id}
+              video={video}
+              onThumbnailUnavailable={(videoId) =>
+                setVideos((current) =>
+                  current.filter((item) => item.id !== videoId)
+                )
+              }
+            />
           ))}
         {!loading && !error && videos.length === 0 && (
           <Status>Belum ada video yang tersedia saat ini.</Status>
