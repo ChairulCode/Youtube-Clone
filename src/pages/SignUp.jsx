@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
-import axios from "axios";
+import api from "../api";
 
 const Container = styled.div`
   display: flex;
@@ -116,7 +116,7 @@ export const SignUp = () => {
 
     try {
       // Kirim request ke backend
-      const response = await axios.post("http://localhost:3000/register", {
+      const response = await api.post("/register", {
         name,
         email,
         password,
@@ -126,7 +126,6 @@ export const SignUp = () => {
         setMessage("Sign Up Successful!");
         setIsError(false);
         setIsPopupOpen(true);
-        console.log("Pop-up set to true");
       } else {
         setMessage(response.data.message || "An error occurred.");
         setIsError(true);

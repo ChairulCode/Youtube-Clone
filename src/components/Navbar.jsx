@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import { SearchOutlined } from "@mui/icons-material";
@@ -58,7 +58,14 @@ const Button = styled.button`
 
 const Navbar = () => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoggedIn, setIsLoggedIn] = useState(Boolean(localStorage.getItem("token")));
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const updateAuth = () => setIsLoggedIn(Boolean(localStorage.getItem("token")));
+    window.addEventListener("auth-change", updateAuth);
+    return () => window.removeEventListener("auth-change", updateAuth);
+  }, []);
 
   const handleInputChange = (e) => {
     setSearchTerm(e.target.value);
@@ -89,12 +96,28 @@ const Navbar = () => {
             onClick={handleSearchClick}
           />
         </Search>
-        <Link to="signin" style={{ textDecoration: "none" }}>
-          <Button>
+        {isLoggedIn ? (
+          <Button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem("token");
+              localStorage.removeItem("user");
+              localStorage.removeItem("isLoggedIn");
+              window.dispatchEvent(new Event("auth-change"));
+              navigate("/signin");
+            }}
+          >
             <AccountCircleIcon />
-            Sign in
+            Sign out
           </Button>
-        </Link>
+        ) : (
+          <Link to="/signin" style={{ textDecoration: "none" }}>
+            <Button>
+              <AccountCircleIcon />
+              Sign in
+            </Button>
+          </Link>
+        )}
       </Wrapper>
     </Container>
   );

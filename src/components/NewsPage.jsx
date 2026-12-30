@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 
 const VideoContainer = styled.div`
@@ -16,12 +15,6 @@ const VideoItem = styled.div`
   &:hover {
     transform: scale(1.05);
   }
-`;
-
-const Thumbnail = styled.img`
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
 `;
 
 const VideoTitle = styled.h4`

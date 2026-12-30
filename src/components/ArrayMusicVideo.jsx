@@ -10,3 +10,5 @@ const videos = [
     description: "This is another great music video",
   },
 ];
+
+export default videos;

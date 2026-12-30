@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import styled, { ThemeProvider } from "styled-components";
 import Menu from "./components/Menu";
 import Navbar from "./components/Navbar";
@@ -40,10 +40,16 @@ const Wrapper = styled.div`
 `;
 
 function App() {
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(
+    (localStorage.getItem("theme") || "light") === "dark"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
 
   return (
-    <ThemeProvider theme={darkMode ? lightTheme : darkTheme}>
+    <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
       <Container>
         <BrowserRouter>
           <Menu darkMode={darkMode} setDarkMode={setDarkMode} />
@@ -66,9 +72,18 @@ function App() {
                   <Route path="/news" element={<NewsPage />} />
                   <Route path="/movie" element={<MoviePage />} />
                   <Route path="/setting" element={<SettingsPage />} />
-                  <Route path="/history" element={<History />} />
-                  <Route path="/subscription" element={<Subscription />} />
-                  <Route path="/playlist" element={<Playlist />} />
+                  <Route
+                    path="/history"
+                    element={localStorage.getItem("token") ? <History /> : <Navigate to="/signin" replace />}
+                  />
+                  <Route
+                    path="/subscription"
+                    element={localStorage.getItem("token") ? <Subscription /> : <Navigate to="/signin" replace />}
+                  />
+                  <Route
+                    path="/playlist"
+                    element={localStorage.getItem("token") ? <Playlist /> : <Navigate to="/signin" replace />}
+                  />
                   <Route path="/report" element={<Report />} />
                 </Route>
               </Routes>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 
 const Container = styled.div`
@@ -61,18 +61,6 @@ const Title = styled.p`
 const Views = styled.p`
   font-size: 14px;
   color: ${({ theme }) => theme.text};
-`;
-
-const ThemeButton = styled.button`
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  padding: 10px 20px;
-  font-size: 16px;
-  background-color: var(--button-bg);
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
 `;
 
 const subscriptions = [
@@ -172,7 +160,7 @@ const subscriptions = [
 ];
 
 const Subscription = () => {
-  const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
+  const [theme] = useState(localStorage.getItem("theme") || "light");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);

@@ -1,4 +1,4 @@
-import React from "react";
+import PropTypes from "prop-types";
 import styled from "styled-components";
 
 import Dewa18 from "../img/logo.png";
@@ -13,7 +13,6 @@ import SportsBasketballIcon from "@mui/icons-material/SportsBasketball";
 import SportsEsportsIcon from "@mui/icons-material/SportsEsports";
 import MovieIcon from "@mui/icons-material/Movie";
 import ArticleIcon from "@mui/icons-material/Article";
-import LiveTvIcon from "@mui/icons-material/LiveTv";
 import SettingsIcon from "@mui/icons-material/Settings";
 import OutlinedFlagIcon from "@mui/icons-material/OutlinedFlag";
 import SettingsBrightnessIcon from "@mui/icons-material/SettingsBrightness";
@@ -213,4 +212,10 @@ const Menu = ({ darkMode, setDarkMode }) => {
     </Container>
   );
 };
+
+Menu.propTypes = {
+  darkMode: PropTypes.bool.isRequired,
+  setDarkMode: PropTypes.func.isRequired,
+};
+
 export default Menu;

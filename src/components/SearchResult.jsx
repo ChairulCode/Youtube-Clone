@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import styled from "styled-components";
 
 const Container = styled.div`
@@ -58,27 +58,17 @@ const SearchResults = () => {
   const [error, setError] = useState(null);
   const location = useLocation();
 
-  const API_KEY = "AIzaSyC5w_tQ1KXN9T4M5ctLrmQJ2JJ_NQ1zHmM";
-
   useEffect(() => {
     const query = new URLSearchParams(location.search).get("q");
 
     if (query) {
       const fetchVideos = async () => {
         try {
-          const response = await axios.get(
-            "https://www.googleapis.com/youtube/v3/search",
-            {
-              params: {
-                part: "snippet",
-                maxResults: 100,
-                q: query,
-                key: API_KEY,
-              },
-            }
-          );
+          setLoading(true);
+          setError(null);
+          const response = await api.get("/api/youtube/search", { params: { q: query } });
           setVideos(response.data.items);
-        } catch (err) {
+        } catch {
           setError("Terjadi kesalahan saat mengambil data.");
         } finally {
           setLoading(false);

@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 
 const Container = styled.div`
   display: flex;
@@ -102,16 +102,22 @@ const SignIn = () => {
   const navigate = useNavigate();
 
   const handleLogin = async () => {
+    if (!email || !password) {
+      setMessage("Email dan password wajib diisi.");
+      return;
+    }
     try {
-      const response = await axios.post("http://localhost:3000/api/login", {
+      const response = await api.post("/api/login", {
         email,
         password,
       });
 
       if (response.status === 200) {
         setMessage(response.data.message);
+        localStorage.setItem("token", response.data.token);
         localStorage.setItem("user", JSON.stringify(response.data.user));
         localStorage.setItem("isLoggedIn", "true");
+        window.dispatchEvent(new Event("auth-change"));
         navigate("/home");
       } else {
         setMessage(response.data.message);

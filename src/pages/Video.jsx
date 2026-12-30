@@ -1,4 +1,5 @@
-import React from "react";
+import { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import ShareIcon from "@mui/icons-material/Share";
@@ -6,6 +7,7 @@ import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
 import Comments from "../components/comments";
 import Card from "../components/Card";
+import api from "../api";
 
 const Container = styled.div`
   display: flex;
@@ -117,6 +119,20 @@ const ChannelSpan = styled.span`
 `;
 
 const Video = () => {
+  const { id } = useParams();
+
+  useEffect(() => {
+    if (!id) return;
+    api.post(`/api/videos/${id}/view`).catch(() => undefined);
+    if (localStorage.getItem("token")) {
+      api.put(`/api/history/${id}`).catch(() => undefined);
+    }
+  }, [id]);
+
+  const reactToVideo = (type) => {
+    api.put(`/api/videos/${id}/reaction`, { type }).catch(() => undefined);
+  };
+
   return (
     <Container>
       <Content>
@@ -151,10 +167,10 @@ const Video = () => {
             <SubscribeButton>Subscribe</SubscribeButton>
           </ChannelContainer>
           <ActionContainer>
-            <Button>
+            <Button onClick={() => reactToVideo("like")}>
               <ThumbUpOutlinedIcon /> Suka
             </Button>
-            <Button>
+            <Button onClick={() => reactToVideo("dislike")}>
               <ThumbDownOutlinedIcon />
             </Button>
             <Button>
@@ -192,7 +208,7 @@ const Video = () => {
             #JujutsuKaisen #GojoSatoru #TojiFushiguro
           </ChannelSpan>
         </ChannelInfoAccount>
-        <Comments />
+        <Comments videoId={id} />
       </Content>
       <Recommendation>
         <Card type="sm" />

@@ -1,5 +1,6 @@
-import React from "react";
 import styled from "styled-components";
+import { useEffect, useState } from "react";
+import api from "../api";
 
 const PlaylistPage = styled.div`
   background-color: ${({ theme }) => theme.bgLighter};
@@ -193,20 +194,80 @@ const PlaylistCardList = [
 ];
 
 const Playlist = () => {
+  const [playlists, setPlaylists] = useState(
+    PlaylistCardList.map((playlist) => ({
+      id: playlist.id,
+      name: playlist.title,
+      thumbnail: playlist.thumbnail,
+      author: playlist.author,
+      details: playlist.details,
+    }))
+  );
+  const [name, setName] = useState("");
+
+  useEffect(() => {
+    api
+      .get("/api/playlists")
+      .then((response) =>
+        setPlaylists(
+          response.data.playlists.map((playlist) => ({
+            id: playlist.id,
+            name: playlist.name,
+            thumbnail: "",
+            author: "My playlist",
+            details: "0 videos",
+          }))
+        )
+      )
+      .catch(() => undefined);
+  }, []);
+
+  const createPlaylist = async (event) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    try {
+      const response = await api.post("/api/playlists", { name });
+      setPlaylists((current) => [
+        {
+          id: response.data.id,
+          name: response.data.name,
+          thumbnail: "",
+          author: "My playlist",
+          details: "0 videos",
+        },
+        ...current,
+      ]);
+      setName("");
+    } catch {
+      // The API handles authentication and validation errors.
+    }
+  };
+
   return (
     <PlaylistPage>
       <Title>Playlist</Title>
+      <form onSubmit={createPlaylist} style={{ marginBottom: "20px" }}>
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Playlist name"
+        />
+        <button type="submit">Create</button>
+      </form>
       <PlaylistGrid>
-        {PlaylistCardList.map((playlist) => (
+        {playlists.map((playlist) => (
           <PlaylistCard key={playlist.id}>
-            <Thumbnail src={playlist.thumbnail} alt={playlist.title} />
+            <Thumbnail
+              src={playlist.thumbnail || "https://i.ytimg.com/vi/4Jt78n_A7jM/hq720.jpg"}
+              alt={playlist.name}
+            />
             <HoverOverlay className="hover-overlay">
               <PlayAllButton>
                 <PlayIcon>▶</PlayIcon> Putar Semua
               </PlayAllButton>
             </HoverOverlay>
             <PlaylistInfo>
-              <PlaylistTitle>{playlist.title}</PlaylistTitle>
+              <PlaylistTitle>{playlist.name}</PlaylistTitle>
               <PlaylistDetails>
                 {playlist.author} • {playlist.details}
               </PlaylistDetails>

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
 import styled from "styled-components";
+import { useEffect, useState } from "react";
+import api from "../api";
 
 const videoData = [
   {
@@ -124,6 +125,24 @@ const DeleteButton = styled.button`
 
 const History = () => {
   const [videos, setVideos] = useState(videoData);
+
+  useEffect(() => {
+    api
+      .get("/api/history")
+      .then((response) =>
+        setVideos(
+          response.data.history.map((video) => ({
+            id: video.id,
+            date: "Today",
+            title: video.title,
+            views: String(video.views || 0),
+            duration: "—",
+            thumbnail: video.thumbnail,
+          }))
+        )
+      )
+      .catch(() => setVideos(videoData));
+  }, []);
 
   const handleDelete = (id) => {
     const updatedVideos = videos.filter((video) => video.id !== id);

@@ -1,5 +1,5 @@
 import { Avatar } from "@mui/material";
-import React from "react";
+import PropTypes from "prop-types";
 import styled from "styled-components";
 const Container = styled.div`
   color: ${({ theme }) => theme.textSoft};
@@ -28,21 +28,27 @@ const Text = styled.span`
   font-size: 14px;
 `;
 
-export const Comment = () => {
+export const Comment = ({ comment }) => {
   return (
     <Container>
       <Avatar src="" />
       <Details>
         <Name>
-          Ngabbrull <Date>1 hours ago</Date>
+          {comment?.name || "Ngabbrull"} <Date>{comment?.created_at ? new Date(comment.created_at).toLocaleString() : "1 hours ago"}</Date>
         </Name>
         <Text>
-          loremSit officia minim eu voluptate voluptate eiusmod est aute
-          incididunt quis irure. Fugiat anim aute sunt exercitation velit
-          laborum id laborum ullamco voluptate. Enim laboris ex consequat in
+          {comment?.content || "Lorem ipsum comment"}
         </Text>
       </Details>
     </Container>
   );
+};
+
+Comment.propTypes = {
+  comment: PropTypes.shape({
+    name: PropTypes.string,
+    content: PropTypes.string,
+    created_at: PropTypes.string,
+  }),
 };
 export default Comment;
